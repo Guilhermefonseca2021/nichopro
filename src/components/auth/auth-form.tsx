@@ -26,6 +26,7 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -48,6 +49,15 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
 
     try {
       if (isSignup) {
+        if (password !== confirmPassword) {
+          setMessage("As senhas não coincidem. Confira e tente novamente.");
+          return;
+        }
+        if (password.length < 8) {
+          setMessage("A senha deve ter pelo menos 8 caracteres.");
+          return;
+        }
+
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -59,10 +69,19 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
         } else if (data.session && data.user) {
           onAuthenticated(toAuthUser(data.user));
         } else {
-          changeMode("login");
-          setMessage(
-            "Cadastro recebido! Confira seu e-mail para confirmar a conta e depois entre.",
-          );
+          const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password,
+          });
+
+          if (signInError || !signInData.user) {
+            changeMode("login");
+            setMessage(
+              "Cadastro criado! Confira seu e-mail para ativar a conta e depois entre.",
+            );
+          } else {
+            onAuthenticated(toAuthUser(signInData.user));
+          }
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -140,6 +159,29 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Como podemos te chamar?"
+          />
+        )}
+        {isSignup && (
+          <AuthInput
+            label="Confirmar senha"
+            icon={LockKeyhole}
+            autoComplete="new-password"
+            type={passwordVisible ? "text" : "password"}
+            minLength={8}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            placeholder="••••••••"
+            hint="Repita a senha para confirmar"
+            rightSlot={
+              <button
+                type="button"
+                aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
+                onClick={() => setPasswordVisible(!passwordVisible)}
+                className="rounded-md p-1 text-[#93899d] hover:text-[#542990]"
+              >
+                {passwordVisible ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            }
           />
         )}
 

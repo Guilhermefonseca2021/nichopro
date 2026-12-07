@@ -2,18 +2,20 @@
 
 import { LoaderCircle, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { ImageUploader } from "@/components/upload/image-uploader";
 import type { DashboardUser, UserRole } from "@/lib/dashboard/types";
 
 type UserEditorProps = {
   user?: DashboardUser | null;
   onClose: () => void;
-  onSave: (values: { fullName: string; email: string; role: UserRole }) => Promise<void>;
+  onSave: (values: { fullName: string; email: string; role: UserRole; avatarUrl: string | null }) => Promise<void>;
 };
 
 export function UserEditor({ user, onClose, onSave }: UserEditorProps) {
   const [fullName, setFullName] = useState(user?.full_name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [role, setRole] = useState<UserRole>(user?.role ?? "user");
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url ?? null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -22,7 +24,7 @@ export function UserEditor({ user, onClose, onSave }: UserEditorProps) {
     setSaving(true);
     setError("");
     try {
-      await onSave({ fullName, email, role });
+      await onSave({ fullName, email, role, avatarUrl });
       onClose();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Não foi possível salvar.");
@@ -94,6 +96,13 @@ export function UserEditor({ user, onClose, onSave }: UserEditorProps) {
               <option value="admin">Administrador</option>
             </select>
           </label>
+
+          <ImageUploader
+            value={avatarUrl}
+            onChange={(url) => setAvatarUrl(url)}
+            label="Avatar do perfil"
+            disabled={saving}
+          />
 
           {!user && (
             <p className="rounded-xl bg-[#f7f0ff] px-3.5 py-3 text-xs leading-5 text-[#5a347f]">

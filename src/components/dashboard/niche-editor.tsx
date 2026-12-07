@@ -1,7 +1,8 @@
 "use client";
 
-import { ImagePlus, LoaderCircle, X } from "lucide-react";
+import { LoaderCircle, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { ImageUploader } from "@/components/upload/image-uploader";
 import type { Niche, NicheInput, Subniche, SubnicheInput } from "@/lib/dashboard/types";
 
 type NicheEditorProps = {
@@ -112,22 +113,21 @@ export function NicheEditor({
             </label>
           )}
 
+          <ImageUploader
+            value={imageUrl || null}
+            onChange={(url) => setImageUrl(url ?? "")}
+            label="Imagem da capa"
+            disabled={saving}
+          />
           <label className="block text-xs font-semibold text-[#4c4356]">
-            Link da imagem
-            <span className="relative mt-1.5 block">
-              <ImagePlus
-                size={17}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a198aa]"
-              />
-              <input
-                required
-                type="url"
-                value={imageUrl}
-                onChange={(event) => setImageUrl(event.target.value)}
-                placeholder="https://..."
-                className={`${inputClass} mt-0 pl-10`}
-              />
-            </span>
+            Ou informe o link da imagem
+            <input
+              type="url"
+              value={imageUrl}
+              onChange={(event) => setImageUrl(event.target.value)}
+              placeholder="https://..."
+              className={inputClass}
+            />
           </label>
 
           {error && (

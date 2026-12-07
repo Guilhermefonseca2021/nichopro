@@ -2,6 +2,8 @@
 
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   Pencil,
   Plus,
@@ -11,7 +13,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UserEditor } from "@/components/dashboard/user-editor";
 import type {
   AccessStatus,
@@ -28,6 +30,7 @@ type UserEditorValues = {
   fullName: string;
   email: string;
   role: UserRole;
+  avatarUrl: string | null;
 };
 
 export function AdminUsers({ getAccessToken }: AdminUsersProps) {
@@ -39,12 +42,26 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
   const [editingUser, setEditingUser] = useState<DashboardUser | null>(null);
   const [creating, setCreating] = useState(false);
   const [busyUserId, setBusyUserId] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const pageSize = 25;
+  const prevQuery = useRef(query);
+  const prevFilter = useRef(filter);
 
   const request = useCallback(
-    async (method: "GET" | "POST" | "PATCH" | "DELETE", body?: unknown) => {
+    async (
+      method: "GET" | "POST" | "PATCH" | "DELETE",
+      body?: unknown,
+      page?: number,
+    ) => {
       const token = await getAccessToken();
       if (!token) throw new Error("Sua sessão expirou. Entre novamente.");
-      const response = await fetch("/api/admin/users", {
+      const url = new URL("/api/admin/users", window.location.origin);
+      if (method === "GET" && page) {
+        url.searchParams.set("page", String(page));
+        url.searchParams.set("perPage", String(pageSize));
+      }
+      const response = await fetch(url.toString(), {
         method,
         headers: {
           authorization: `Bearer ${token}`,
@@ -56,21 +73,27 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
       if (!response.ok) throw new Error(result.error ?? "Não foi possível completar a operação.");
       return result;
     },
-    [getAccessToken],
+    [getAccessToken, pageSize],
   );
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
     setError("");
+    if (query !== prevQuery.current || filter !== prevFilter.current) {
+      setCurrentPage(1);
+      prevQuery.current = query;
+      prevFilter.current = filter;
+    }
     try {
-      const result = await request("GET");
+      const result = await request("GET", undefined, currentPage);
       setUsers(result.users as DashboardUser[]);
+      setTotalCount((result as { totalCount?: number }).totalCount ?? 0);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar usuários.");
     } finally {
       setLoading(false);
     }
-  }, [request]);
+  }, [request, currentPage, query, filter]);
 
   useEffect(() => {
     void Promise.resolve().then(loadUsers);
@@ -98,12 +121,14 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
         fullName: values.fullName,
         email: values.email,
         role: values.role,
+        avatarUrl: values.avatarUrl,
       });
     } else {
       await request("POST", {
         fullName: values.fullName,
         email: values.email,
         role: values.role,
+        avatarUrl: values.avatarUrl,
       });
     }
     await loadUsers();
@@ -316,6 +341,33 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
           </div>
         )}
       </div>
+
+        {totalCount > 0 && (
+          <nav
+            aria-label="Paginação de usuários"
+            className="mt-6 flex items-center justify-center gap-3"
+          >
+            <button
+              type="button"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage(currentPage - 1)}
+              className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#e7e2eb] bg-white px-3 text-xs font-semibold text-[#5b5065] disabled:opacity-40"
+            >
+              <ChevronLeft size={15} /> Anterior
+            </button>
+            <span className="text-xs text-[#81788a]" aria-live="polite">
+              Página {currentPage} de {Math.max(1, Math.ceil(totalCount / pageSize))}
+            </span>
+            <button
+              type="button"
+              disabled={currentPage * pageSize >= totalCount}
+              onClick={() => setCurrentPage(currentPage + 1)}
+              className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#e7e2eb] bg-white px-3 text-xs font-semibold text-[#5b5065] disabled:opacity-40"
+            >
+              Próxima <ChevronRight size={15} />
+            </button>
+          </nav>
+        )}
 
       {(creating || editingUser) && (
         <UserEditor

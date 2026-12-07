@@ -13,7 +13,7 @@ import { PromptDetail } from "@/components/dashboard/prompt-detail";
 import { PromptEditor } from "@/components/dashboard/prompt-editor";
 import type { Niche, Prompt, PromptInput, Subniche } from "@/lib/dashboard/types";
 
-const pageSize = 12;
+const pageSize = 25;
 
 type PromptLibraryProps = {
   niches: Niche[];

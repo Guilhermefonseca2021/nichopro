@@ -61,16 +61,29 @@ function isResponse(value: AdminContext | NextResponse): value is NextResponse {
   return value instanceof NextResponse;
 }
 
+type PagedDashboardUsers = {
+  users: DashboardUser[];
+  totalCount: number;
+};
+
 async function getDashboardUsers(
   client: SupabaseClient,
-): Promise<DashboardUser[]> {
-  const [{ data: profiles, error: profilesError }, { data: authData, error: authError }] =
+  page: number,
+  perPage: number,
+): Promise<PagedDashboardUsers> {
+  const from = (page - 1) * perPage;
+  const to = from + perPage - 1;
+
+  const [{ data: profiles, error: profilesError, count }, { data: authData, error: authError }] =
     await Promise.all([
       client
         .from("profiles")
-        .select("id, full_name, role, access_status, payment_status, created_at")
-        .order("created_at", { ascending: false }),
-      client.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+        .select("id, full_name, role, access_status, payment_status, created_at", {
+          count: "exact",
+        })
+        .order("created_at", { ascending: false })
+        .range(from, to),
+      client.auth.admin.listUsers({ page, perPage: 1000 }),
     ]);
 
   if (profilesError) {
@@ -83,10 +96,13 @@ async function getDashboardUsers(
   const emails = new Map(
     authData.users.map((user: User) => [user.id, user.email ?? ""]),
   );
-  return (profiles ?? []).map((profile) => ({
-    ...profile,
-    email: emails.get(profile.id) ?? "",
-  })) as DashboardUser[];
+  return {
+    users: (profiles ?? []).map((profile) => ({
+      ...profile,
+      email: emails.get(profile.id) ?? "",
+    })) as DashboardUser[],
+    totalCount: count ?? 0,
+  };
 }
 
 export async function GET(request: NextRequest) {
@@ -95,8 +111,13 @@ export async function GET(request: NextRequest) {
     return context;
   }
 
+  const { searchParams } = new URL(request.url);
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const perPage = Math.min(100, Math.max(1, Number(searchParams.get("perPage")) || 25));
+
   try {
-    return NextResponse.json({ users: await getDashboardUsers(context.client) });
+    const result = await getDashboardUsers(context.client, page, perPage);
+    return NextResponse.json(result);
   } catch {
     return responseError("Não foi possível carregar os usuários.", 500);
   }
@@ -108,7 +129,12 @@ export async function POST(request: NextRequest) {
     return context;
   }
 
-  let body: { email?: unknown; fullName?: unknown; role?: unknown };
+  let body: {
+    email?: unknown;
+    fullName?: unknown;
+    role?: unknown;
+    avatarUrl?: unknown;
+  };
   try {
     body = await request.json();
   } catch {
@@ -118,6 +144,8 @@ export async function POST(request: NextRequest) {
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
   const role = body.role;
+  const avatarUrl =
+    typeof body.avatarUrl === "string" ? body.avatarUrl.trim() : null;
 
   if (
     !email ||
@@ -167,6 +195,7 @@ export async function POST(request: NextRequest) {
         role,
         access_status: "pending",
         payment_status: "pending",
+        ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
       },
       { onConflict: "id" },
     );
@@ -191,6 +220,7 @@ export async function PATCH(request: NextRequest) {
     role?: unknown;
     accessStatus?: unknown;
     paymentStatus?: unknown;
+    avatarUrl?: unknown;
   };
   try {
     body = await request.json();
@@ -254,12 +284,23 @@ export async function PATCH(request: NextRequest) {
 
   if (typeof body.email === "string") {
     const email = body.email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+$/.test(email)) {
       return responseError("Informe um e-mail válido.", 400);
     }
     const { error } = await context.client.auth.admin.updateUserById(id, { email });
     if (error) {
       return responseError(error.message, 400);
+    }
+  }
+
+  if (typeof body.avatarUrl === "string") {
+    const avatarUrl = body.avatarUrl.trim() || null;
+    const { error } = await context.client
+      .from("profiles")
+      .update({ avatar_url: avatarUrl })
+      .eq("id", id);
+    if (error) {
+      return responseError("Não foi possível salvar a imagem de perfil.", 500);
     }
   }
 

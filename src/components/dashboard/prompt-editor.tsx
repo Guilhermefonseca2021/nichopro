@@ -1,7 +1,8 @@
 "use client";
 
-import { ImagePlus, LoaderCircle, X } from "lucide-react";
+import { LoaderCircle, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { ImageUploader } from "@/components/upload/image-uploader";
 import type { Prompt, PromptInput, Subniche } from "@/lib/dashboard/types";
 
 type PromptEditorProps = {
@@ -128,22 +129,21 @@ export function PromptEditor({ subniches, prompt, onClose, onSave }: PromptEdito
             />
           </label>
 
+          <ImageUploader
+            value={form.image_url || null}
+            onChange={(url) => update("image_url", url ?? "")}
+            label="Imagem do card"
+            disabled={saving || subniches.length === 0}
+          />
           <label className="block text-xs font-semibold text-[#4c4356]">
-            Link da imagem
-            <span className="relative mt-1.5 block">
-              <ImagePlus
-                size={17}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a198aa]"
-              />
-              <input
-                required
-                type="url"
-                value={form.image_url}
-                onChange={(event) => update("image_url", event.target.value)}
-                placeholder="https://..."
-                className={`${inputClass} mt-0 pl-10`}
-              />
-            </span>
+            Ou informe o link da imagem
+            <input
+              type="url"
+              value={form.image_url}
+              onChange={(event) => update("image_url", event.target.value)}
+              placeholder="https://..."
+              className={inputClass}
+            />
           </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
