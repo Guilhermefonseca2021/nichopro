@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BrandMark } from "@/components/auth/brand-mark";
-import { AccountPanel } from "@/components/auth/account-panel";
 import { AuthForm } from "@/components/auth/auth-form";
 import { AuthVisual } from "@/components/auth/auth-visual";
 import { toAuthUser } from "@/lib/auth-user";
@@ -87,8 +86,11 @@ export function AuthScreen() {
             >
               {sessionError}
             </div>
-          ) : user && supabase ? (
-            <AccountPanel user={user} supabase={supabase} />
+          ) : user ? (
+            <div className="flex min-h-72 items-center justify-center">
+              <span className="size-8 animate-spin rounded-full border-[3px] border-[#e9dcf8] border-t-[#7936c5]" />
+              <span className="sr-only">Redirecionando para a biblioteca...</span>
+            </div>
           ) : (
             <AuthForm supabase={supabase} onAuthenticated={setUser} />
           )}

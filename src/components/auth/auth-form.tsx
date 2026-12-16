@@ -61,7 +61,9 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: name.trim() } },
+          options: { 
+            data: { full_name: name.trim() },
+          },
         });
 
         if (error) {
@@ -77,7 +79,7 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
           if (signInError || !signInData.user) {
             changeMode("login");
             setMessage(
-              "Cadastro criado! Confira seu e-mail para ativar a conta e depois entre.",
+              "Conta criada! Entre com seu e-mail e senha para acessar.",
             );
           } else {
             onAuthenticated(toAuthUser(signInData.user));
@@ -161,29 +163,7 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
             placeholder="Como podemos te chamar?"
           />
         )}
-        {isSignup && (
-          <AuthInput
-            label="Confirmar senha"
-            icon={LockKeyhole}
-            autoComplete="new-password"
-            type={passwordVisible ? "text" : "password"}
-            minLength={8}
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            placeholder="••••••••"
-            hint="Repita a senha para confirmar"
-            rightSlot={
-              <button
-                type="button"
-                aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
-                onClick={() => setPasswordVisible(!passwordVisible)}
-                className="rounded-md p-1 text-[#93899d] hover:text-[#542990]"
-              >
-                {passwordVisible ? <EyeOff size={17} /> : <Eye size={17} />}
-              </button>
-            }
-          />
-        )}
+        
 
         <AuthInput
           label="E-mail"
@@ -216,6 +196,29 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
             </button>
           }
         />
+        {isSignup && (
+          <AuthInput
+            label="Confirmar senha"
+            icon={LockKeyhole}
+            autoComplete="new-password"
+            type={passwordVisible ? "text" : "password"}
+            minLength={8}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            placeholder="••••••••"
+            hint="Repita a senha para confirmar"
+            rightSlot={
+              <button
+                type="button"
+                aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
+                onClick={() => setPasswordVisible(!passwordVisible)}
+                className="rounded-md p-1 text-[#93899d] hover:text-[#542990]"
+              >
+                {passwordVisible ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            }
+          />
+        )}
 
         {message && (
           <p

@@ -1,6 +1,6 @@
 export type UserRole = "user" | "admin";
 export type AccessStatus = "pending" | "approved" | "rejected";
-export type PaymentStatus = "pending" | "paid";
+export type PaymentStatus = "pending" | "paid" | "expired";
 
 export type Profile = {
   id: string;

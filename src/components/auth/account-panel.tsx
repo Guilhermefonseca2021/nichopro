@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck, LogOut, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck, LogOut, Mail, ShieldCheck } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AuthUser } from "@/store/auth-store";
+import { useRouter } from "next/navigation";
 
 type AccountPanelProps = {
   user: AuthUser;
@@ -11,6 +12,7 @@ type AccountPanelProps = {
 };
 
 export function AccountPanel({ user, supabase }: AccountPanelProps) {
+  const router = useRouter();
   const [error, setError] = useState("");
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -25,18 +27,18 @@ export function AccountPanel({ user, supabase }: AccountPanelProps) {
     }
   }
 
+  function goToDashboard() {
+    router.replace("/dashboard");
+  }
+
   return (
     <section className="w-full max-w-[430px]">
       <div className="mb-7">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a55d4]">
-          Acesso confirmado
-        </p>
         <h1 className="mt-2 text-[32px] font-extrabold tracking-[-0.04em] text-[#21182d] sm:text-[36px]">
           Olá, {user.name}!
         </h1>
         <p className="mt-2 text-sm leading-6 text-[#81788a]">
-          Sua conta NichoPro está pronta. Em breve, você poderá explorar seus
-          nichos e prompts favoritos por aqui.
+          Você está conectado. Use o menu ao lado para acessar a biblioteca.
         </p>
       </div>
 
@@ -75,9 +77,17 @@ export function AccountPanel({ user, supabase }: AccountPanelProps) {
       <div className="mt-6">
         <button
           type="button"
+          onClick={goToDashboard}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#7832cf] to-[#6322b4] px-4 text-sm font-bold text-white shadow-lg shadow-purple-900/15 transition hover:-translate-y-0.5 hover:shadow-xl"
+        >
+          <ArrowRight size={16} />
+          Acessar a biblioteca
+        </button>
+        <button
+          type="button"
           onClick={handleSignOut}
           disabled={isSigningOut}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#e7e2eb] text-sm font-semibold text-[#766c80] transition hover:bg-[#f1edf5] hover:text-[#3b2b4c] disabled:opacity-50"
+          className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#e7e2eb] text-sm font-semibold text-[#766c80] transition hover:bg-[#f1edf5] hover:text-[#3b2b4c] disabled:opacity-50"
         >
           <LogOut size={16} />
           {isSigningOut ? "Saindo..." : "Sair da conta"}

@@ -98,17 +98,38 @@ export function DashboardScreen() {
       currentProfile.access_until !== null &&
       new Date(currentProfile.access_until).getTime() <= Date.now();
     setAccessExpired(accessExpired);
-    if (
-      currentProfile.role !== "admin" &&
-      (currentProfile.access_status !== "approved" ||
-        currentProfile.payment_status !== "paid" ||
-        accessExpired)
-    ) {
+
+    const hasValidAccess =
+      currentProfile.access_status === "approved" &&
+      currentProfile.payment_status === "paid" &&
+      !accessExpired;
+
+    if (!hasValidAccess) {
+      let accessError = "";
+      if (
+        currentProfile.payment_status === "expired" ||
+        accessExpired
+      ) {
+        accessError = "Seu acesso expirou. Entre em contato suporte.";
+      } else if (currentProfile.access_status === "rejected") {
+        accessError =
+          "Seu acesso não foi aprovado. Entre em contato com o suporte.";
+      } else if (currentProfile.payment_status === "pending") {
+        accessError =
+          "Sua conta está aguardando a confirmação do pagamento.";
+      } else if (currentProfile.access_status === "pending") {
+        accessError =
+          "Sua conta está em processamento. Assim que for aprovada, você poderá acessar seus nichos e prompts favoritos.";
+      } else {
+        accessError =
+          "Sua conta não tem acesso aprovado. Entre em contato suporte.";
+      }
+
       setNiches([]);
       setSubniches([]);
       setPrompts([]);
       setFavorites([]);
-      setFavoritesError("");
+      setFavoritesError(accessError);
       setLoading(false);
       return;
     }
@@ -396,10 +417,9 @@ export function DashboardScreen() {
 
   const role = profile.role as UserRole;
   const accessBlocked =
-    role !== "admin" &&
-    (profile.access_status !== "approved" ||
-      profile.payment_status !== "paid" ||
-      accessExpired);
+    profile.access_status !== "approved" ||
+    profile.payment_status !== "paid" ||
+    accessExpired;
   const authUser = useAuthStore.getState().user;
   const user = {
     id: profile.id,
