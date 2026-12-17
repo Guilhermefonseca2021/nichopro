@@ -186,7 +186,7 @@ export function PromptLibrary({
     <div>
       <section className="relative overflow-hidden rounded-[26px] bg-[#24152f] p-5 text-white sm:p-8 lg:p-9">
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-30"
+          className="absolute inset-0 bg-cover bg-[position:center_top] opacity-30"
           style={
             selectedNiche?.cover_image_url
               ? { backgroundImage: `url("${selectedNiche.cover_image_url}")` }
@@ -313,7 +313,7 @@ export function PromptLibrary({
                     prompts.find((prompt) => prompt.subniche_id === subniche.id)
                       ?.image_url,
                 )
-                .filter(Boolean) as string[];
+                .filter(Boolean).slice(0, 3) as string[];
               return (
                 <button
                   key={niche.id}
@@ -326,7 +326,7 @@ export function PromptLibrary({
                       {collage.map((image, index) => (
                         <span
                           key={index}
-                          className="h-full flex-1 bg-cover bg-center transition duration-500 group-hover:scale-[1.03]"
+                          className="h-full flex-1 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.03]"
                           style={{
                             backgroundImage: `url("${image}")`,
                             borderLeft: index > 0 ? "2px solid rgba(255,255,255,.85)" : undefined,
@@ -338,7 +338,7 @@ export function PromptLibrary({
                     niche.cover_image_url && (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-0 bg-cover bg-center"
+                        className="absolute inset-0 bg-cover bg-[position:center_top]"
                         style={{ backgroundImage: `url("${niche.cover_image_url}")` }}
                       />
                     )
@@ -377,7 +377,7 @@ export function PromptLibrary({
                   {cover && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.03]"
+                      className="absolute inset-0 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.03]"
                       style={{ backgroundImage: `url("${cover}")` }}
                     />
                   )}

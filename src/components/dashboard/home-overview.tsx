@@ -76,7 +76,7 @@ export function HomeOverview({
                   className="group relative block h-36 w-full overflow-hidden text-left text-white"
                   style={{
                     backgroundImage: `linear-gradient(90deg,rgba(18,12,25,.86),rgba(18,12,25,.2)),url("${niche.cover_image_url}")`,
-                    backgroundPosition: "center",
+                    backgroundPosition: "center top",
                     backgroundSize: "cover",
                   }}
                 >

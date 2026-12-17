@@ -49,7 +49,7 @@ export function PromptCard({
         >
           <span
             aria-hidden="true"
-            className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.01]"
+            className="absolute inset-0 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.01]"
             style={{
               backgroundImage: `linear-gradient(180deg,transparent 35%,rgba(22,12,30,.6)),url("${prompt.image_url}")`,
             }}

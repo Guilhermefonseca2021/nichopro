@@ -1,4 +1,5 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 let browserClient: SupabaseClient | null = null;
 
@@ -13,11 +14,9 @@ export function getSupabaseClient(): SupabaseClient | null {
   }
 
   if (!browserClient) {
-    browserClient = createClient(url, publishableKey, {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: false,
-    });
+    // Sessão em cookies (não só localStorage) para o middleware
+    // enxergar o login e não prender o usuário em /entrar.
+    browserClient = createBrowserClient(url, publishableKey);
   }
 
   return browserClient;

@@ -1,0 +1,795 @@
+diff --git a/middleware.ts b/middleware.ts
+index 4d72022..06a4075 100644
+--- a/middleware.ts
++++ b/middleware.ts
+@@ -1,44 +1,60 @@
++import { createServerClient } from "@supabase/ssr";
+ import { NextResponse, type NextRequest } from "next/server";
+-import { getSupabaseClient } from "@/lib/supabase/client";
+ 
+ export async function middleware(request: NextRequest) {
+   const pathname = request.nextUrl.pathname;
++  const publicRoutes = ["/", "/entrar", "/assinar"];
+ 
+-  const supabase = getSupabaseClient();
+-
+-  // Se o cliente Supabase não estiver inicializado, redireciona para o login
+-  if (!supabase) {
+-    console.error("Supabase não foi inicializado.");
++  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  const publishableKey =
++    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
++    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+ 
++  // Sem Supabase configurado, rotas públicas continuam acessíveis
++  // (evita loop de redirect em /entrar); rotas protegidas vão para o login.
++  if (!url || !publishableKey) {
++    if (publicRoutes.includes(pathname)) return NextResponse.next();
+     return NextResponse.redirect(new URL("/entrar", request.url));
+   }
+ 
++  let response = NextResponse.next({ request });
++
++  const supabase = createServerClient(url, publishableKey, {
++    cookies: {
++      getAll() {
++        return request.cookies.getAll();
++      },
++      setAll(cookiesToSet) {
++        cookiesToSet.forEach(({ name, value }) =>
++          request.cookies.set(name, value),
++        );
++        response = NextResponse.next({ request });
++        cookiesToSet.forEach(({ name, value, options }) =>
++          response.cookies.set(name, value, options),
++        );
++      },
++    },
++  });
++
+   const {
+-    data: { session },
+-    error,
+-  } = await supabase.auth.getSession();
++    data: { user },
++  } = await supabase.auth.getUser();
+ 
+-  // Usuário autenticado tentando acessar a página de login: redireciona para o dashboard
+-  if (session && pathname === "/entrar") {
++  if (user && pathname === "/entrar") {
+     return NextResponse.redirect(new URL("/dashboard", request.url));
+   }
+ 
+-  const publicRoutes = ["/", "/entrar", "/assinar"];
+-
+-  // Rotas públicas: não exigem sessão
+   if (publicRoutes.includes(pathname)) {
+-    return NextResponse.next();
++    return response;
+   }
+ 
+-  // Rotas protegidas: exigem sessão válida
+-  if (error || !session) {
++  if (!user) {
+     const loginUrl = new URL("/entrar", request.url);
+     loginUrl.searchParams.set("redirect", pathname);
+-
+     return NextResponse.redirect(loginUrl);
+   }
+ 
+-  return NextResponse.next();
++  return response;
+ }
+ 
+ export const config = {
+diff --git a/package.json b/package.json
+index df8d9ec..5ccb956 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "foodlabstudio",
+   "version": "0.1.0",
+-  "private": true,   
++  "private": true,
+   "scripts": {
+     "dev": "next dev",
+     "build": "next build",
+@@ -10,6 +10,7 @@
+     "test": "vitest run"
+   },
+   "dependencies": {
++    "@supabase/ssr": "^0.12.7",
+     "@supabase/supabase-js": "^2.119.2",
+     "lucide-react": "^1.78.0",
+     "next": "16.4.6",
+diff --git a/src/app/layout.tsx b/src/app/layout.tsx
+index 2d28356..836da31 100644
+--- a/src/app/layout.tsx
++++ b/src/app/layout.tsx
+@@ -1,4 +1,5 @@
+ import type { Metadata } from "next";
++import type { ReactNode } from "react";
+ import "./globals.css";
+ 
+ export const metadata: Metadata = {
+@@ -20,7 +21,7 @@ export const metadata: Metadata = {
+   },
+ };
+ 
+-export default function RootLayout({ children }: LayoutProps<"/">) {
++export default function RootLayout({ children }: { children: ReactNode }) {
+   return (
+     <html lang="pt-BR">
+       <body className="min-h-screen antialiased">{children}</body>
+diff --git a/src/app/page.tsx b/src/app/page.tsx
+index 94103d4..8947515 100644
+--- a/src/app/page.tsx
++++ b/src/app/page.tsx
+@@ -115,7 +115,7 @@ export default function Home() {
+                 className={`np-float overflow-hidden rounded-3xl border border-white/15 shadow-2xl shadow-black/40 ${index % 2 === 0 ? "mt-10" : ""}`}
+                 style={{ ["--r" as string]: index % 2 === 0 ? "2deg" : "-2deg", animationDelay: `${(index + 1) * 0.9}s` }}
+               >
+-                <div className="aspect-[4/5] bg-cover bg-center" style={{ backgroundImage: `url("${niche.image}")` }} />
++                <div className="h-full min-h-[280px] bg-cover bg-[position:center_top]" style={{ backgroundImage: `url("${niche.image}")` }} />
+               </div>
+             ))}
+           </div>
+@@ -164,7 +164,7 @@ export default function Home() {
+               className="relative min-h-44 overflow-hidden rounded-3xl border border-white/10 bg-cover bg-center p-5"
+               style={{ backgroundImage: `url("${item.image}")` }}
+             >
+-              <span className="absolute inset-0 bg-gradient-to-t from-[#150c20]/95 via-[#150c20]/45 to-transparent" />
++              <span className="absolute inset-0 bg-gradient-to-t from-[#150c20]/95 via-[#150c20]/55 to-transparent" />
+               <span className="relative flex min-h-32 flex-col justify-end">
+                 <h3 className="text-lg font-extrabold">{item.date}</h3>
+                 <p className="mt-1.5 text-sm leading-6 text-white/80">{item.text}</p>
+@@ -195,8 +195,8 @@ export default function Home() {
+         <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+           {niches.map((niche) => (
+             <article key={niche.name} className="group relative overflow-hidden rounded-3xl border border-white/10">
+-              <div role="img" aria-label={`Design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-center transition duration-500 group-hover:scale-105" style={{ backgroundImage: `linear-gradient(180deg,transparent 45%,rgba(23,11,36,.85)),url("${niche.image}")` }} />
+-              <h3 className="absolute bottom-4 left-4 text-base font-extrabold sm:text-lg">{niche.name}</h3>
++              <div role="img" aria-label={`Design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-105" style={{ backgroundImage: `linear-gradient(180deg,transparent 55%,rgba(23,11,36,.75)),url("${niche.image}")` }} />
++              <h3 className="absolute bottom-4 left-4 rounded-full bg-[#170b24]/75 px-3.5 py-1.5 text-sm font-extrabold backdrop-blur-md sm:text-base">{niche.name}</h3>
+             </article>
+           ))}
+         </div>
+diff --git a/src/components/auth/auth-form.tsx b/src/components/auth/auth-form.tsx
+index 0af6bc2..80ea6d7 100644
+--- a/src/components/auth/auth-form.tsx
++++ b/src/components/auth/auth-form.tsx
+@@ -111,31 +111,31 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
+   return (
+     <section className="w-full max-w-[430px]">
+       <div className="mb-7">
+-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a55d4]">
++        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#ffb27a]">
+           {isSignup ? "Comece agora" : "Bem-vindo de volta"}
+         </p>
+-        <h1 className="mt-2 text-[32px] font-extrabold tracking-[-0.04em] text-[#21182d] sm:text-[36px]">
++        <h1 className="mt-2 text-[32px] font-extrabold tracking-[-0.04em] text-[#fff7ea] sm:text-[36px]">
+           {isSignup ? "Crie sua conta" : "Entre na sua conta"}
+         </h1>
+-        <p className="mt-2 text-sm leading-6 text-[#81788a]">
++        <p className="mt-2 text-sm leading-6 text-white/65">
+           {isSignup
+-            ? "Crie seu acesso gratuito e encontre inspiração para sua marca."
+-            : "Acesse seus prompts favoritos e continue criando."}
++            ? "Crie sua conta e copie o comando do seu nicho."
++            : "Acesse a biblioteca e copie o comando do seu nicho."}
+         </p>
+       </div>
+ 
+-      <div className="mb-6 grid grid-cols-2 rounded-xl bg-[#efedf2] p-1 text-sm font-semibold">
++      <div className="mb-6 grid grid-cols-2 rounded-xl border border-white/12 bg-white/[0.06] p-1 text-sm font-semibold">
+         <button
+           type="button"
+           onClick={() => changeMode("login")}
+-          className={`rounded-lg px-4 py-2.5 transition ${!isSignup ? "bg-white text-[#39274c] shadow-sm" : "text-[#81788a] hover:text-[#39274c]"}`}
++          className={`rounded-lg px-4 py-2.5 transition ${!isSignup ? "bg-[#ff7a1a] text-[#2a1400] shadow-lg shadow-[#ff7a1a]/25" : "text-white/60 hover:text-white"}`}
+         >
+           Entrar
+         </button>
+         <button
+           type="button"
+           onClick={() => changeMode("signup")}
+-          className={`rounded-lg px-4 py-2.5 transition ${isSignup ? "bg-white text-[#39274c] shadow-sm" : "text-[#81788a] hover:text-[#39274c]"}`}
++          className={`rounded-lg px-4 py-2.5 transition ${isSignup ? "bg-[#ff7a1a] text-[#2a1400] shadow-lg shadow-[#ff7a1a]/25" : "text-white/60 hover:text-white"}`}
+         >
+           Criar conta
+         </button>
+@@ -190,7 +190,7 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
+               type="button"
+               aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
+               onClick={() => setPasswordVisible(!passwordVisible)}
+-              className="rounded-md p-1 text-[#93899d] hover:text-[#542990]"
++              className="rounded-md p-1 text-white/45 hover:text-[#ffb27a]"
+             >
+               {passwordVisible ? <EyeOff size={17} /> : <Eye size={17} />}
+             </button>
+@@ -212,7 +212,7 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
+                 type="button"
+                 aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
+                 onClick={() => setPasswordVisible(!passwordVisible)}
+-                className="rounded-md p-1 text-[#93899d] hover:text-[#542990]"
++                className="rounded-md p-1 text-white/45 hover:text-[#ffb27a]"
+               >
+                 {passwordVisible ? <EyeOff size={17} /> : <Eye size={17} />}
+               </button>
+@@ -223,7 +223,7 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
+         {message && (
+           <p
+             role="status"
+-            className="rounded-xl border border-[#e8d9f7] bg-[#f7f0ff] px-4 py-3 text-xs leading-5 text-[#5a347f]"
++            className="rounded-xl border border-[#ff7a1a]/35 bg-[#ff7a1a]/10 px-4 py-3 text-xs leading-5 text-[#ffb27a]"
+           >
+             {message}
+           </p>
+@@ -232,13 +232,13 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
+         <button
+           type="submit"
+           disabled={!supabase || isSubmitting}
+-          className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7832cf] to-[#6322b4] px-5 text-sm font-bold text-white shadow-lg shadow-purple-900/15 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-purple-900/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
++          className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ff7a1a] px-5 text-sm font-extrabold text-[#2a1400] shadow-lg shadow-[#ff7a1a]/25 transition hover:-translate-y-0.5 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+         >
+           {isSubmitting
+             ? "Aguarde..."
+             : isSignup
+               ? "Criar minha conta"
+-              : "Entrar"}
++              : "Entrar na biblioteca"}
+           {!isSubmitting && (
+             <ArrowRight
+               size={17}
+@@ -248,10 +248,6 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
+         </button>
+       </form>
+ 
+-      <p className="mt-6 text-center text-xs leading-5 text-[#9a91a2]">
+-        Seus dados de acesso são protegidos e usados somente para manter sua
+-        conta.
+-      </p>
+     </section>
+   );
+ }
+diff --git a/src/components/auth/auth-input.tsx b/src/components/auth/auth-input.tsx
+index 221296c..3e70351 100644
+--- a/src/components/auth/auth-input.tsx
++++ b/src/components/auth/auth-input.tsx
+@@ -28,14 +28,14 @@ export function AuthInput({
+ }: AuthInputProps) {
+   return (
+     <label className="block">
+-      <span className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#4c4356]">
++      <span className="mb-1.5 flex items-center justify-between text-xs font-semibold text-white/80">
+         <span>{label}</span>
+-        {hint && <span className="font-normal text-[#9a91a2]">{hint}</span>}
++        {hint && <span className="font-normal text-white/45">{hint}</span>}
+       </span>
+       <span className="relative block">
+         <Icon
+           size={17}
+-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a198aa]"
++          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40"
+         />
+         <input
+           autoComplete={autoComplete}
+@@ -45,7 +45,7 @@ export function AuthInput({
+           value={value}
+           onChange={onChange}
+           placeholder={placeholder}
+-          className={`h-12 w-full rounded-xl border border-[#e7e2eb] bg-white pl-10 text-sm outline-none transition placeholder:text-[#aaa2b2] focus:border-[#9c60e9] focus:ring-4 focus:ring-purple-100 ${rightSlot ? "pr-12" : "pr-4"}`}
++          className={`h-12 w-full rounded-xl border border-white/15 bg-white/[0.06] pl-10 text-sm text-white outline-none transition placeholder:text-white/40 focus:border-[#ff7a1a]/70 focus:ring-4 focus:ring-[#ff7a1a]/20 ${rightSlot ? "pr-12" : "pr-4"}`}
+         />
+         {rightSlot && (
+           <span className="absolute right-3 top-1/2 -translate-y-1/2">
+diff --git a/src/components/auth/auth-screen.tsx b/src/components/auth/auth-screen.tsx
+index 1d5062c..e276f34 100644
+--- a/src/components/auth/auth-screen.tsx
++++ b/src/components/auth/auth-screen.tsx
+@@ -65,10 +65,10 @@ export function AuthScreen() {
+   }, [setUser, supabase]);
+ 
+   return (
+-    <main className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
++    <main className="grid min-h-screen bg-[#170b24] text-[#fff7ea] lg:grid-cols-[1.05fr_0.95fr]">
+       <AuthVisual />
+       <section className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 py-10 sm:px-10 lg:px-12">
+-        <div className="pointer-events-none absolute -right-36 -top-32 size-80 rounded-full bg-purple-100/70 blur-3xl lg:hidden" />
++        <div className="pointer-events-none absolute -right-36 -top-32 size-80 rounded-full bg-[#ff7a1a]/20 blur-3xl lg:hidden" />
+         <div className="absolute left-6 top-6 sm:left-10 sm:top-8 lg:hidden">
+           <BrandMark />
+         </div>
+@@ -76,7 +76,7 @@ export function AuthScreen() {
+         <div className="relative z-10 w-full max-w-[430px] pt-12 lg:pt-0">
+           {!isReady ? (
+             <div className="flex min-h-72 items-center justify-center">
+-              <span className="size-8 animate-spin rounded-full border-[3px] border-[#e9dcf8] border-t-[#7936c5]" />
++              <span className="size-8 animate-spin rounded-full border-[3px] border-white/15 border-t-[#ff7a1a]" />
+               <span className="sr-only">Validando sua sessão...</span>
+             </div>
+           ) : sessionError ? (
+@@ -88,7 +88,7 @@ export function AuthScreen() {
+             </div>
+           ) : user ? (
+             <div className="flex min-h-72 items-center justify-center">
+-              <span className="size-8 animate-spin rounded-full border-[3px] border-[#e9dcf8] border-t-[#7936c5]" />
++              <span className="size-8 animate-spin rounded-full border-[3px] border-white/15 border-t-[#ff7a1a]" />
+               <span className="sr-only">Redirecionando para a biblioteca...</span>
+             </div>
+           ) : (
+@@ -96,8 +96,8 @@ export function AuthScreen() {
+           )}
+         </div>
+ 
+-        <p className="relative z-10 mt-10 text-center text-[11px] text-[#aaa2b2] lg:absolute lg:bottom-8">
+-          Feito para quem transforma boas ideias em bons negócios.
++        <p className="relative z-10 mt-10 text-center text-[11px] text-white/45 lg:absolute lg:bottom-8">
++          Sua foto. Design nível agência.
+         </p>
+       </section>
+     </main>
+diff --git a/src/components/auth/auth-visual.tsx b/src/components/auth/auth-visual.tsx
+index 4799e80..5f40536 100644
+--- a/src/components/auth/auth-visual.tsx
++++ b/src/components/auth/auth-visual.tsx
+@@ -1,88 +1,43 @@
+-import { ArrowUpRight, Camera, Check, Utensils, WandSparkles } from "lucide-react";
+ import { BrandMark } from "./brand-mark";
++import { landingImages } from "@/app/landing-images";
+ 
+-const promptCards = [
+-  {
+-    icon: Utensils,
+-    title: "Comida que dá vontade",
+-    category: "GASTRONOMIA",
+-    color: "from-orange-400 to-rose-500",
+-    image: "🍔",
+-  },
+-  {
+-    icon: Camera,
+-    title: "Fotos com identidade",
+-    category: "FOTOGRAFIA",
+-    color: "from-violet-400 to-indigo-500",
+-    image: "📸",
+-  },
++const cards = [
++  { name: "Hamburgueria", image: landingImages.hamburgueria },
++  { name: "Pizzaria", image: landingImages.pizzaria },
++  { name: "Açaiteria", image: landingImages.acaiteria },
++  { name: "Doceria", image: landingImages.doceria },
+ ];
+ 
+ export function AuthVisual() {
+   return (
+-    <aside className="relative hidden min-h-screen overflow-hidden bg-[#1a1025] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-16">
+-      <div className="pointer-events-none absolute -left-44 top-28 size-[480px] rounded-full bg-purple-700/25 blur-[100px]" />
+-      <div className="pointer-events-none absolute -bottom-48 right-[-6rem] size-[560px] rounded-full bg-fuchsia-600/20 blur-[110px]" />
+-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#ffffff12_0.7px,transparent_0.7px)] [background-size:18px_18px]" />
+-
++    <aside className="relative hidden min-h-screen overflow-hidden bg-[#170b24] px-12 py-10 text-[#fff7ea] lg:flex lg:flex-col xl:px-16">
++      <div className="pointer-events-none absolute -left-40 top-0 size-[480px] rounded-full bg-[#7832cf]/35 blur-3xl" />
++      <div className="pointer-events-none absolute -right-32 top-40 size-[420px] rounded-full bg-[#ff7a1a]/25 blur-3xl" />
+       <div className="relative z-10">
+         <BrandMark light />
+-      </div>
+-
+-      <div className="relative z-10 mx-auto w-full max-w-[570px] py-12">
+-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-purple-100">
+-          <WandSparkles size={14} className="text-[#c59aff]" />
+-          Sua próxima ideia começa aqui
+-        </div>
+-        <h1 className="max-w-[550px] text-5xl font-extrabold leading-[1.08] tracking-[-0.045em] xl:text-[58px]">
+-          Seu negócio merece{" "}
+-          <span className="bg-gradient-to-r from-[#c79cff] to-[#f0c3ff] bg-clip-text text-transparent">
+-            aparecer.
+-          </span>
++        <span className="mt-14 flex w-fit rounded-full border border-[#ff7a1a]/40 bg-[#ff7a1a]/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#ffb27a]">
++          Biblioteca de prompts por nicho
++        </span>
++        <h1 className="mt-6 max-w-[520px] text-6xl font-black leading-[1.02] tracking-tight xl:text-7xl">
++          Sua foto.
++          <br />
++          <span className="bg-gradient-to-r from-[#ff7a1a] to-[#ffb27a] bg-clip-text text-transparent">Design nível agência.</span>
+         </h1>
+-        <p className="mt-5 max-w-[470px] text-[16px] leading-7 text-white/65">
+-          Encontre prompts prontos para criar imagens profissionais e destacar
+-          sua marca nas redes sociais.
++        <p className="mt-6 max-w-[460px] text-lg leading-8 text-white/75">
++          630 prompts prontos em 14 especialidades, com comandos novos toda semana.
+         </p>
+-
+-        <div className="relative mt-11 grid max-w-[490px] grid-cols-2 gap-4">
+-          {promptCards.map(({ icon: Icon, ...card }, index) => (
++        <div className="mt-10 grid max-w-[520px] grid-cols-4 gap-3">
++          {cards.map((card, index) => (
+             <div
+-              key={card.category}
+-              className={`relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${card.color} p-[1px] shadow-2xl ${index === 1 ? "mt-8" : ""}`}
+-            >
+-              <div className="relative flex h-[214px] flex-col justify-between overflow-hidden rounded-[23px] bg-[#24182d] p-4">
+-                <div className="absolute -right-5 -top-4 text-[96px] opacity-90 drop-shadow-[0_14px_20px_#0008]">
+-                  {card.image}
+-                </div>
+-                <div className="relative z-10 grid size-9 place-items-center rounded-xl bg-white/10 backdrop-blur-md">
+-                  <Icon size={18} />
+-                </div>
+-                <div className="relative z-10">
+-                  <p className="text-[9px] font-bold tracking-[0.18em] text-white/50">
+-                    {card.category}
+-                  </p>
+-                  <h2 className="mt-1 text-[17px] font-bold leading-tight">
+-                    {card.title}
+-                  </h2>
+-                </div>
+-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+-              </div>
+-            </div>
++              key={card.name}
++              role="img"
++              aria-label={`Exemplo de design para ${card.name}`}
++              className={`aspect-[3/4] rounded-2xl border border-white/15 bg-cover bg-[position:center_top] shadow-2xl shadow-black/40 ${index % 2 === 1 ? "mt-6" : ""}`}
++              style={{ backgroundImage: `url("${card.image}")` }}
++            />
+           ))}
+-          <div className="absolute -bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-2xl border border-white/10 bg-[#30233c]/90 px-4 py-3 text-xs shadow-xl backdrop-blur-lg">
+-            <span className="grid size-5 place-items-center rounded-full bg-emerald-400 text-[#173525]">
+-              <Check size={12} strokeWidth={3} />
+-            </span>
+-            Ideias prontas para virar conteúdo
+-            <ArrowUpRight size={14} className="ml-1 text-purple-200" />
+-          </div>
+         </div>
+       </div>
+-
+-      <p className="relative z-10 text-xs text-white/40">
+-        © 2026 NichoPro. Seu próximo conteúdo começa aqui.
+-      </p>
+     </aside>
+   );
+ }
+diff --git a/src/components/auth/brand-mark.tsx b/src/components/auth/brand-mark.tsx
+index 2d3002e..783afdc 100644
+--- a/src/components/auth/brand-mark.tsx
++++ b/src/components/auth/brand-mark.tsx
+@@ -12,14 +12,14 @@ export function BrandMark({ light = false }: BrandMarkProps) {
+       aria-label="NichoPro, início"
+       className={`inline-flex w-fit items-center gap-3 ${light ? "text-white" : "text-[#21182d]"}`}
+     >
+-      <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-[#a66aff] to-[#6722c7] text-white shadow-lg shadow-purple-950/20">
++      <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-[#ffb27a] to-[#ff7a1a] text-[#2a1400] shadow-lg shadow-[#ff7a1a]/25">
+         <Layers3 size={24} strokeWidth={2.2} />
+       </span>
+       <span>
+         <span className="block text-[21px] font-extrabold leading-5 tracking-tight">
+-          NichoPro
++          Nicho<span className="text-[#ff7a1a]">Pro</span>
+         </span>
+-        <span className={`mt-1 block text-[10px] ${light ? "text-white/65" : "text-[#887e95]"}`}>
++        <span className={`mt-1 block text-[10px] ${light ? "text-white/65" : "text-[#ffb27a]/80"}`}>
+           Prompts · Serviços · Soluções
+         </span>
+       </span>
+diff --git a/src/components/carrossel-exemplos.tsx b/src/components/carrossel-exemplos.tsx
+index 9e7174e..1ab44f0 100644
+--- a/src/components/carrossel-exemplos.tsx
++++ b/src/components/carrossel-exemplos.tsx
+@@ -61,7 +61,7 @@ export function CarrosselExemplos({ items }: { items: Item[] }) {
+       <div className="flex w-max select-none gap-4 pr-4">
+         {[...items, ...items].map((niche, index) => (
+           <figure key={`${niche.name}-${index}`} className="w-52 shrink-0 overflow-hidden rounded-3xl border border-white/10 bg-white/5 sm:w-60">
+-            <div role="img" aria-label={`Exemplo de design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-center" style={{ backgroundImage: `url("${niche.image}")` }} />
++            <div role="img" aria-label={`Exemplo de design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-[position:center_top]" style={{ backgroundImage: `url("${niche.image}")` }} />
+             <figcaption className="p-3.5 text-sm font-bold">{niche.name}</figcaption>
+           </figure>
+         ))}
+diff --git a/src/components/dashboard/dashboard-screen.tsx b/src/components/dashboard/dashboard-screen.tsx
+index 1c841bf..ab98c17 100644
+--- a/src/components/dashboard/dashboard-screen.tsx
++++ b/src/components/dashboard/dashboard-screen.tsx
+@@ -9,6 +9,7 @@ import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+ import { HomeOverview } from "@/components/dashboard/home-overview";
+ import { NicheExplorer } from "@/components/dashboard/niche-explorer";
+ import { PromptLibrary } from "@/components/dashboard/prompt-library";
++import { ConfirmationModal } from "@/components/ui/confirmation-modal";
+ import { getSupabaseClient } from "@/lib/supabase/client";
+ import type {
+   DashboardSection,
+@@ -42,6 +43,8 @@ export function DashboardScreen() {
+   const [selectedSubnicheId, setSelectedSubnicheId] = useState<string | null>(null);
+   const [loading, setLoading] = useState(true);
+   const [error, setError] = useState("");
++  const [promptToDelete, setPromptToDelete] = useState<Prompt | null>(null);
++  const [isDeletingPrompt, setIsDeletingPrompt] = useState(false);
+ 
+   const loadDashboard = useCallback(async () => {
+     if (!supabase) {
+@@ -109,7 +112,7 @@ export function DashboardScreen() {
+   const isAdmin = profile?.role === 'admin';
+   const isManuallyApproved = profile?.access_status === 'approved';
+   const hasConfirmedKiwifyPayment =
+-    profile?.access_until !== null && new Date(profile.access_until).getTime() > Date.now();
++    Boolean(profile?.access_until) && new Date(profile!.access_until!).getTime() > Date.now();
+   
+   const hasValidAccess = isAdmin || isManuallyApproved || hasConfirmedKiwifyPayment;
+ 
+@@ -310,21 +313,24 @@ export function DashboardScreen() {
+     setFavoritesError("");
+   }
+ 
+-  async function deletePrompt(prompt: Prompt) {
+-    if (!supabase || profile?.role !== "admin") return;
+-    if (!window.confirm(`Excluir o card “${prompt.title}”?`)) return;
++  async function deletePrompt() {
++    const prompt = promptToDelete;
++    if (!supabase || profile?.role !== "admin" || !prompt) return;
++    setIsDeletingPrompt(true);
+     const { data, error: deleteError } = await supabase
+       .from("prompts")
+       .delete()
+       .eq("id", prompt.id)
+       .select("id")
+       .maybeSingle();
++    setIsDeletingPrompt(false);
+     if (deleteError || !data) {
+       setError("Não foi possível excluir o card. Tente novamente.");
+       return;
+     }
+     setPrompts((current) => current.filter((item) => item.id !== prompt.id));
+     setFavorites((current) => current.filter((id) => id !== prompt.id));
++    setPromptToDelete(null);
+   }
+ 
+   async function saveAccountName(name: string) {
+@@ -428,7 +434,7 @@ export function DashboardScreen() {
+   const isAdmin = profile?.role === 'admin';
+   const isManuallyApproved = profile?.access_status === 'approved';
+   const hasConfirmedKiwifyPayment =
+-    profile?.access_until !== null && new Date(profile.access_until).getTime() > Date.now();
++    Boolean(profile?.access_until) && new Date(profile!.access_until!).getTime() > Date.now();
+   const hasValidAccess = isAdmin || isManuallyApproved || hasConfirmedKiwifyPayment;
+   const accessBlocked = !hasValidAccess;
+     accessExpired;
+@@ -518,7 +524,7 @@ export function DashboardScreen() {
+         initialNicheId={section === "library" ? selectedSubniche?.niche_id ?? null : null}
+         initialSubnicheId={section === "library" ? selectedSubniche?.id ?? null : null}
+         onSave={savePrompt}
+-        onDelete={(prompt) => void deletePrompt(prompt)}
++        onDelete={setPromptToDelete}
+         onToggleFavorite={(promptId) => void toggleFavorite(promptId)}
+       />
+     );
+@@ -543,6 +549,15 @@ export function DashboardScreen() {
+         </p>
+       )}
+       {content}
++      <ConfirmationModal
++        isOpen={Boolean(promptToDelete)}
++        title="Excluir card?"
++        text={promptToDelete ? `O card “${promptToDelete.title}” será excluído permanentemente. Essa ação não pode ser desfeita.` : ""}
++        confirmText="Excluir card"
++        isConfirming={isDeletingPrompt}
++        onClose={() => setPromptToDelete(null)}
++        onConfirm={() => void deletePrompt()}
++      />
+     </DashboardShell>
+   );
+ }
+diff --git a/src/components/dashboard/home-overview.tsx b/src/components/dashboard/home-overview.tsx
+index f9b2456..1096b47 100644
+--- a/src/components/dashboard/home-overview.tsx
++++ b/src/components/dashboard/home-overview.tsx
+@@ -76,7 +76,7 @@ export function HomeOverview({
+                   className="group relative block h-36 w-full overflow-hidden text-left text-white"
+                   style={{
+                     backgroundImage: `linear-gradient(90deg,rgba(18,12,25,.86),rgba(18,12,25,.2)),url("${niche.cover_image_url}")`,
+-                    backgroundPosition: "center",
++                    backgroundPosition: "center top",
+                     backgroundSize: "cover",
+                   }}
+                 >
+diff --git a/src/components/dashboard/niche-explorer.tsx b/src/components/dashboard/niche-explorer.tsx
+index 7553a17..e6f6864 100644
+--- a/src/components/dashboard/niche-explorer.tsx
++++ b/src/components/dashboard/niche-explorer.tsx
+@@ -59,7 +59,7 @@ export function NicheExplorer({
+               className="overflow-hidden rounded-3xl border border-[#ece6f0] bg-white shadow-sm"
+             >
+               <div
+-                className="relative flex min-h-40 items-end justify-between gap-4 bg-cover bg-center p-5 text-white sm:min-h-48 sm:p-7"
++                className="relative flex min-h-40 items-end justify-between gap-4 bg-cover bg-[position:center_top] p-5 text-white sm:min-h-48 sm:p-7"
+                 style={{
+                   backgroundImage: `linear-gradient(90deg,rgba(20,12,28,.9),rgba(20,12,28,.24)),url("${niche.cover_image_url}")`,
+                 }}
+@@ -105,7 +105,7 @@ export function NicheExplorer({
+                         <div
+                           role="img"
+                           aria-label={subniche.name}
+-                          className="h-36 bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
++                          className="h-36 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.02]"
+                           style={{
+                             backgroundImage: `linear-gradient(180deg,transparent 35%,rgba(22,12,30,.68)),url("${subniche.cover_image_url}")`,
+                           }}
+diff --git a/src/components/dashboard/prompt-card.tsx b/src/components/dashboard/prompt-card.tsx
+index bc51f0b..8cd737e 100644
+--- a/src/components/dashboard/prompt-card.tsx
++++ b/src/components/dashboard/prompt-card.tsx
+@@ -49,7 +49,7 @@ export function PromptCard({
+         >
+           <span
+             aria-hidden="true"
+-            className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.01]"
++            className="absolute inset-0 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.01]"
+             style={{
+               backgroundImage: `linear-gradient(180deg,transparent 35%,rgba(22,12,30,.6)),url("${prompt.image_url}")`,
+             }}
+diff --git a/src/components/dashboard/prompt-detail.tsx b/src/components/dashboard/prompt-detail.tsx
+index 2a89626..7ece852 100644
+--- a/src/components/dashboard/prompt-detail.tsx
++++ b/src/components/dashboard/prompt-detail.tsx
+@@ -48,7 +48,7 @@ export function PromptDetail({ prompt, isFavorite, onClose, onToggleFavorite }:
+         className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl"
+       >
+         <div
+-          className="relative mx-auto aspect-[4/5] w-[min(100%,52vh)] rounded-b-3xl bg-cover bg-center"
++          className="relative mx-auto aspect-[4/5] w-[min(100%,52vh)] rounded-b-3xl bg-cover bg-[position:center_top]"
+           style={{
+             backgroundImage: `linear-gradient(180deg,transparent,rgba(20,12,27,.65)),url("${prompt.image_url}")`,
+           }}
+diff --git a/src/components/dashboard/prompt-library.tsx b/src/components/dashboard/prompt-library.tsx
+index a8e4dc1..2157a6d 100644
+--- a/src/components/dashboard/prompt-library.tsx
++++ b/src/components/dashboard/prompt-library.tsx
+@@ -186,7 +186,7 @@ export function PromptLibrary({
+     <div>
+       <section className="relative overflow-hidden rounded-[26px] bg-[#24152f] p-5 text-white sm:p-8 lg:p-9">
+         <div
+-          className="absolute inset-0 bg-cover bg-center opacity-30"
++          className="absolute inset-0 bg-cover bg-[position:center_top] opacity-30"
+           style={
+             selectedNiche?.cover_image_url
+               ? { backgroundImage: `url("${selectedNiche.cover_image_url}")` }
+@@ -313,7 +313,7 @@ export function PromptLibrary({
+                     prompts.find((prompt) => prompt.subniche_id === subniche.id)
+                       ?.image_url,
+                 )
+-                .filter(Boolean) as string[];
++                .filter(Boolean).slice(0, 3) as string[];
+               return (
+                 <button
+                   key={niche.id}
+@@ -326,7 +326,7 @@ export function PromptLibrary({
+                       {collage.map((image, index) => (
+                         <span
+                           key={index}
+-                          className="h-full flex-1 bg-cover bg-center transition duration-500 group-hover:scale-[1.03]"
++                          className="h-full flex-1 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.03]"
+                           style={{
+                             backgroundImage: `url("${image}")`,
+                             borderLeft: index > 0 ? "2px solid rgba(255,255,255,.85)" : undefined,
+@@ -338,7 +338,7 @@ export function PromptLibrary({
+                     niche.cover_image_url && (
+                       <span
+                         aria-hidden="true"
+-                        className="absolute inset-0 bg-cover bg-center"
++                        className="absolute inset-0 bg-cover bg-[position:center_top]"
+                         style={{ backgroundImage: `url("${niche.cover_image_url}")` }}
+                       />
+                     )
+@@ -377,7 +377,7 @@ export function PromptLibrary({
+                   {cover && (
+                     <span
+                       aria-hidden="true"
+-                      className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.03]"
++                      className="absolute inset-0 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.03]"
+                       style={{ backgroundImage: `url("${cover}")` }}
+                     />
+                   )}
+diff --git a/src/components/ui/confirmation-modal.tsx b/src/components/ui/confirmation-modal.tsx
+index 3459301..ef12c35 100644
+--- a/src/components/ui/confirmation-modal.tsx
++++ b/src/components/ui/confirmation-modal.tsx
+@@ -1,7 +1,6 @@
+ "use client";
+ 
+-import { useState } from "react";
+-import { X } from "lucide-react";
++import { Trash2, X } from "lucide-react";
+ 
+ type ConfirmationModalProps = {
+   isOpen: boolean;
+@@ -10,50 +9,30 @@ type ConfirmationModalProps = {
+   text: string;
+   confirmText?: string;
+   cancelText?: string;
++  isConfirming?: boolean;
+   onConfirm: () => void;
+ };
+ 
+-export function ConfirmationModal({ isOpen, onClose, title, text, confirmText = "Confirmar", cancelText = "Cancelar", onConfirm }: ConfirmationModalProps) {
++export function ConfirmationModal({ isOpen, onClose, title, text, confirmText = "Excluir", cancelText = "Cancelar", isConfirming = false, onConfirm }: ConfirmationModalProps) {
++  if (!isOpen) return null;
+   return (
+-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+-      <section 
+-        role="dialog" 
+-        aria-labelledby="modal-title" 
+-        aria-describedby="modal-description"
+-        className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl transform transition-shadow sm:p-8"
+-      >
+-        <div className="flex items-start justify-between gap-4 mb-6">
+-          <div>
+-            <h2 id="modal-title" className="text-xl font-bold text-[#21182d]">{title}</h2>
+-            <p id="modal-description" className="text-muted-text text-sm mt-1">{text}</p>
++    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#170b24]/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-description" onClick={isConfirming ? undefined : onClose}>
++      <section className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl sm:p-8" onClick={(event) => event.stopPropagation()}>
++        <div className="mb-6 flex items-start justify-between gap-4">
++          <div className="flex items-start gap-3">
++            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#ff7a1a]/15 text-[#d95f06]"><Trash2 size={20} /></span>
++            <div>
++              <h2 id="modal-title" className="text-xl font-extrabold text-[#21182d]">{title}</h2>
++              <p id="modal-description" className="mt-1 text-sm leading-6 text-[#81788a]">{text}</p>
++            </div>
+           </div>
+-          <button
+-            type="button"
+-            aria-label="Fechar"
+-            onClick={onClose}
+-            className="rounded-lg p-2 hover:bg-gray-100 transition-colors"
+-          >
+-            <X size={18} className="text-[currentColor]" />
+-          </button>
++          <button type="button" aria-label="Fechar" onClick={onClose} disabled={isConfirming} className="rounded-lg p-2 text-[#81788a] transition hover:bg-[#fff3e8] hover:text-[#d95f06] disabled:opacity-50"><X size={18} /></button>
+         </div>
+-
+         <div className="flex gap-3">
+-          <button
+-            type="button"
+-            onClick={onClose}
+-            className="flex-1 py-2.5 px-4 rounded-lg text-sm font-medium border border-[#e2e8f0] hover:bg-[#f1f5f9] transition-colors"
+-          >
+-            {cancelText}
+-          </button>
+-          <button
+-            type="button"
+-            onClick={onConfirm}
+-            className="flex-1 py-2.5 px-4 rounded-lg text-sm font-medium bg-[#7133bd] text-white hover:bg-[#6b29b5] transition-colors"
+-          >
+-            {confirmText}
+-          </button>
++          <button type="button" onClick={onClose} disabled={isConfirming} className="flex-1 rounded-xl border border-[#e7e2eb] px-4 py-3 text-sm font-bold text-[#4c4356] transition hover:bg-[#fff7ea] disabled:opacity-50">{cancelText}</button>
++          <button type="button" onClick={onConfirm} disabled={isConfirming} className="flex-1 rounded-xl bg-[#ff7a1a] px-4 py-3 text-sm font-extrabold text-[#2a1400] shadow-lg shadow-[#ff7a1a]/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60">{isConfirming ? "Excluindo..." : confirmText}</button>
+         </div>
+       </section>
+     </div>
+   );
+-}
+\ No newline at end of file
++}
+diff --git a/src/lib/supabase/client.ts b/src/lib/supabase/client.ts
+index 22dfc6c..db28022 100644
+--- a/src/lib/supabase/client.ts
++++ b/src/lib/supabase/client.ts
+@@ -1,4 +1,5 @@
+-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
++import { createBrowserClient } from "@supabase/ssr";
++import type { SupabaseClient } from "@supabase/supabase-js";
+ 
+ let browserClient: SupabaseClient | null = null;
+ 
+@@ -13,11 +14,9 @@ export function getSupabaseClient(): SupabaseClient | null {
+   }
+ 
+   if (!browserClient) {
+-    browserClient = createClient(url, publishableKey, {
+-      persistSession: true,
+-      autoRefreshToken: true,
+-      detectSessionInUrl: false,
+-    });
++    // Sessão em cookies (não só localStorage) para o middleware
++    // enxergar o login e não prender o usuário em /entrar.
++    browserClient = createBrowserClient(url, publishableKey);
+   }
+ 
+   return browserClient;

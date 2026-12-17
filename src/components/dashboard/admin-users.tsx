@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UserEditor } from "@/components/dashboard/user-editor";
+import { ConfirmationModal } from "@/components/ui/confirmation-modal";
 import type {
   AccessStatus,
   DashboardUser,
@@ -42,6 +43,7 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
   const [editingUser, setEditingUser] = useState<DashboardUser | null>(null);
   const [creating, setCreating] = useState(false);
   const [busyUserId, setBusyUserId] = useState("");
+  const [userToDelete, setUserToDelete] = useState<DashboardUser | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const pageSize = 25;
@@ -162,16 +164,15 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
     }
   }
 
-  async function deleteUser(user: DashboardUser) {
+  async function deleteUser() {
+    const user = userToDelete;
+    if (!user) return;
     setBusyUserId(user.id);
-    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-    const onConfirm = () => { setBusyUserId(user.id); setIsConfirmOpen(false); request("DELETE", { id: user.id }); setUsers((current) => current.filter((item) => item.id !== user.id)); setError(""); setBusyUserId(""); };
-    setIsConfirmOpen(true);
-    return false;
     setError("");
     try {
       await request("DELETE", { id: user.id });
       setUsers((current) => current.filter((item) => item.id !== user.id));
+      setUserToDelete(null);
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "Não foi possível excluir.");
     } finally {
@@ -293,7 +294,7 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void deleteUser(user)}
+                      onClick={() => setUserToDelete(user)}
                       disabled={busyUserId === user.id}
                       aria-label={`Excluir ${user.full_name}`}
                       className="rounded-lg p-2 text-[#9b5361] hover:bg-rose-50 disabled:opacity-50"
@@ -371,6 +372,16 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
             </button>
           </nav>
         )}
+
+      <ConfirmationModal
+        isOpen={Boolean(userToDelete)}
+        title="Excluir usuário?"
+        text={userToDelete ? `A conta de ${userToDelete.full_name || userToDelete.email} será excluída permanentemente. Essa ação não pode ser desfeita.` : ""}
+        confirmText="Excluir usuário"
+        isConfirming={Boolean(userToDelete && busyUserId === userToDelete.id)}
+        onClose={() => setUserToDelete(null)}
+        onConfirm={() => void deleteUser()}
+      />
 
       {(creating || editingUser) && (
         <UserEditor

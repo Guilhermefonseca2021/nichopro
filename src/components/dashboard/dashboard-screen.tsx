@@ -9,6 +9,7 @@ import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { HomeOverview } from "@/components/dashboard/home-overview";
 import { NicheExplorer } from "@/components/dashboard/niche-explorer";
 import { PromptLibrary } from "@/components/dashboard/prompt-library";
+import { ConfirmationModal } from "@/components/ui/confirmation-modal";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type {
   DashboardSection,
@@ -42,6 +43,8 @@ export function DashboardScreen() {
   const [selectedSubnicheId, setSelectedSubnicheId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [promptToDelete, setPromptToDelete] = useState<Prompt | null>(null);
+  const [isDeletingPrompt, setIsDeletingPrompt] = useState(false);
 
   const loadDashboard = useCallback(async () => {
     if (!supabase) {
@@ -109,7 +112,7 @@ export function DashboardScreen() {
   const isAdmin = profile?.role === 'admin';
   const isManuallyApproved = profile?.access_status === 'approved';
   const hasConfirmedKiwifyPayment =
-    profile?.access_until !== null && new Date(profile.access_until).getTime() > Date.now();
+    Boolean(profile?.access_until) && new Date(profile!.access_until!).getTime() > Date.now();
   
   const hasValidAccess = isAdmin || isManuallyApproved || hasConfirmedKiwifyPayment;
 
@@ -310,21 +313,24 @@ export function DashboardScreen() {
     setFavoritesError("");
   }
 
-  async function deletePrompt(prompt: Prompt) {
-    if (!supabase || profile?.role !== "admin") return;
-    if (!window.confirm(`Excluir o card “${prompt.title}”?`)) return;
+  async function deletePrompt() {
+    const prompt = promptToDelete;
+    if (!supabase || profile?.role !== "admin" || !prompt) return;
+    setIsDeletingPrompt(true);
     const { data, error: deleteError } = await supabase
       .from("prompts")
       .delete()
       .eq("id", prompt.id)
       .select("id")
       .maybeSingle();
+    setIsDeletingPrompt(false);
     if (deleteError || !data) {
       setError("Não foi possível excluir o card. Tente novamente.");
       return;
     }
     setPrompts((current) => current.filter((item) => item.id !== prompt.id));
     setFavorites((current) => current.filter((id) => id !== prompt.id));
+    setPromptToDelete(null);
   }
 
   async function saveAccountName(name: string) {
@@ -428,7 +434,7 @@ export function DashboardScreen() {
   const isAdmin = profile?.role === 'admin';
   const isManuallyApproved = profile?.access_status === 'approved';
   const hasConfirmedKiwifyPayment =
-    profile?.access_until !== null && new Date(profile.access_until).getTime() > Date.now();
+    Boolean(profile?.access_until) && new Date(profile!.access_until!).getTime() > Date.now();
   const hasValidAccess = isAdmin || isManuallyApproved || hasConfirmedKiwifyPayment;
   const accessBlocked = !hasValidAccess;
     accessExpired;
@@ -518,7 +524,7 @@ export function DashboardScreen() {
         initialNicheId={section === "library" ? selectedSubniche?.niche_id ?? null : null}
         initialSubnicheId={section === "library" ? selectedSubniche?.id ?? null : null}
         onSave={savePrompt}
-        onDelete={(prompt) => void deletePrompt(prompt)}
+        onDelete={setPromptToDelete}
         onToggleFavorite={(promptId) => void toggleFavorite(promptId)}
       />
     );
@@ -543,6 +549,15 @@ export function DashboardScreen() {
         </p>
       )}
       {content}
+      <ConfirmationModal
+        isOpen={Boolean(promptToDelete)}
+        title="Excluir card?"
+        text={promptToDelete ? `O card “${promptToDelete.title}” será excluído permanentemente. Essa ação não pode ser desfeita.` : ""}
+        confirmText="Excluir card"
+        isConfirming={isDeletingPrompt}
+        onClose={() => setPromptToDelete(null)}
+        onConfirm={() => void deletePrompt()}
+      />
     </DashboardShell>
   );
 }

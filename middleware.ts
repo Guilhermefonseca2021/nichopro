@@ -1,44 +1,60 @@
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSupabaseClient } from "@/lib/supabase/client";
 
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  const publicRoutes = ["/", "/entrar", "/assinar"];
 
-  const supabase = getSupabaseClient();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // Se o cliente Supabase não estiver inicializado, redireciona para o login
-  if (!supabase) {
-    console.error("Supabase não foi inicializado.");
-
+  // Sem Supabase configurado, rotas públicas continuam acessíveis
+  // (evita loop de redirect em /entrar); rotas protegidas vão para o login.
+  if (!url || !publishableKey) {
+    if (publicRoutes.includes(pathname)) return NextResponse.next();
     return NextResponse.redirect(new URL("/entrar", request.url));
   }
 
-  const {
-    data: { session },
-    error,
-  } = await supabase.auth.getSession();
+  let response = NextResponse.next({ request });
 
-  // Usuário autenticado tentando acessar a página de login: redireciona para o dashboard
-  if (session && pathname === "/entrar") {
+  const supabase = createServerClient(url, publishableKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) =>
+          request.cookies.set(name, value),
+        );
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) =>
+          response.cookies.set(name, value, options),
+        );
+      },
+    },
+  });
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user && pathname === "/entrar") {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  const publicRoutes = ["/", "/entrar", "/assinar"];
-
-  // Rotas públicas: não exigem sessão
   if (publicRoutes.includes(pathname)) {
-    return NextResponse.next();
+    return response;
   }
 
-  // Rotas protegidas: exigem sessão válida
-  if (error || !session) {
+  if (!user) {
     const loginUrl = new URL("/entrar", request.url);
     loginUrl.searchParams.set("redirect", pathname);
-
     return NextResponse.redirect(loginUrl);
   }
 
-  return NextResponse.next();
+  return response;
 }
 
 export const config = {
