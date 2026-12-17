@@ -163,8 +163,11 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
   }
 
   async function deleteUser(user: DashboardUser) {
-    if (!window.confirm(`Excluir a conta de ${user.full_name} (${user.email})?`)) return;
     setBusyUserId(user.id);
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+    const onConfirm = () => { setBusyUserId(user.id); setIsConfirmOpen(false); request("DELETE", { id: user.id }); setUsers((current) => current.filter((item) => item.id !== user.id)); setError(""); setBusyUserId(""); };
+    setIsConfirmOpen(true);
+    return false;
     setError("");
     try {
       await request("DELETE", { id: user.id });

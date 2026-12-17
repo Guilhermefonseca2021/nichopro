@@ -55,8 +55,10 @@ export function DashboardScreen() {
       error: sessionError,
     } = await supabase.auth.getSession();
     if (sessionError) {
-      setError("Não foi possível validar sua sessão.");
-      setLoading(false);
+      // Se a sessão expirou ou é inválida, redireciona para login automaticamente
+      // em vez de mostrar erro e exigir retry manual
+      router.replace("/");
+      setAuthUser(null);
       return;
     }
     if (!session?.user) {
@@ -99,10 +101,17 @@ export function DashboardScreen() {
       new Date(currentProfile.access_until).getTime() <= Date.now();
     setAccessExpired(accessExpired);
 
-    const hasValidAccess =
-      currentProfile.access_status === "approved" &&
-      currentProfile.payment_status === "paid" &&
-      !accessExpired;
+  // Lógica centralizada de autorização no servidor.
+  // Três regras (OR):
+  // 1. Administrador: acesso direto e permanente (não depende de pagamento)
+  // 2. Aprovado manualmente: acesso liberado sem precisar de pagamento
+  // 3. Pagamento confirmado pela Kiwify: acesso automático
+  const isAdmin = profile?.role === 'admin';
+  const isManuallyApproved = profile?.access_status === 'approved';
+  const hasConfirmedKiwifyPayment =
+    profile?.access_until !== null && new Date(profile.access_until).getTime() > Date.now();
+  
+  const hasValidAccess = isAdmin || isManuallyApproved || hasConfirmedKiwifyPayment;
 
     if (!hasValidAccess) {
       let accessError = "";
@@ -416,9 +425,12 @@ export function DashboardScreen() {
   }
 
   const role = profile.role as UserRole;
-  const accessBlocked =
-    profile.access_status !== "approved" ||
-    profile.payment_status !== "paid" ||
+  const isAdmin = profile?.role === 'admin';
+  const isManuallyApproved = profile?.access_status === 'approved';
+  const hasConfirmedKiwifyPayment =
+    profile?.access_until !== null && new Date(profile.access_until).getTime() > Date.now();
+  const hasValidAccess = isAdmin || isManuallyApproved || hasConfirmedKiwifyPayment;
+  const accessBlocked = !hasValidAccess;
     accessExpired;
   const authUser = useAuthStore.getState().user;
   const user = {

@@ -13,7 +13,11 @@ export function getSupabaseClient(): SupabaseClient | null {
   }
 
   if (!browserClient) {
-    browserClient = createClient(url, publishableKey);
+    browserClient = createClient(url, publishableKey, {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+    });
   }
 
   return browserClient;
