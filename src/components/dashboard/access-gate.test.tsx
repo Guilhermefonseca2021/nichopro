@@ -13,7 +13,7 @@ describe("AccessGate", () => {
       />,
     );
 
-    expect(markup).toContain("Sua conta está em processamento. Assim que for aprovada, você poderá acessar a plataforma.");
+    expect(markup).toContain("aguardando a aprovação do administrador");
     expect(markup).toContain("Minha conta");
   });
 
@@ -43,6 +43,6 @@ describe("AccessGate", () => {
     );
 
     expect(markup).toContain("Acesso não liberado");
-    expect(markup).toContain("Seu acesso não foi aprovado. Entre em contato com o suporte.");
+    expect(markup).toContain("Sua solicitação não foi aprovada");
   });
 });

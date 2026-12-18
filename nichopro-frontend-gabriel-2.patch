@@ -1,0 +1,1615 @@
+diff --git a/src/components/carrossel-exemplos.tsx b/src/components/carrossel-exemplos.tsx
+index 1ab44f0..9e7174e 100644
+--- a/src/components/carrossel-exemplos.tsx
++++ b/src/components/carrossel-exemplos.tsx
+@@ -61,7 +61,7 @@ export function CarrosselExemplos({ items }: { items: Item[] }) {
+       <div className="flex w-max select-none gap-4 pr-4">
+         {[...items, ...items].map((niche, index) => (
+           <figure key={`${niche.name}-${index}`} className="w-52 shrink-0 overflow-hidden rounded-3xl border border-white/10 bg-white/5 sm:w-60">
+-            <div role="img" aria-label={`Exemplo de design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-[position:center_top]" style={{ backgroundImage: `url("${niche.image}")` }} />
++            <div role="img" aria-label={`Exemplo de design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-center" style={{ backgroundImage: `url("${niche.image}")` }} />
+             <figcaption className="p-3.5 text-sm font-bold">{niche.name}</figcaption>
+           </figure>
+         ))}
+diff --git a/src/components/dashboard/access-gate.test.tsx b/src/components/dashboard/access-gate.test.tsx
+index 731cc1d..9003bb7 100644
+--- a/src/components/dashboard/access-gate.test.tsx
++++ b/src/components/dashboard/access-gate.test.tsx
+@@ -13,7 +13,7 @@ describe("AccessGate", () => {
+       />,
+     );
+ 
+-    expect(markup).toContain("Sua conta está em processamento. Assim que for aprovada, você poderá acessar a plataforma.");
++    expect(markup).toContain("aguardando a aprovação do administrador");
+     expect(markup).toContain("Minha conta");
+   });
+ 
+@@ -43,6 +43,6 @@ describe("AccessGate", () => {
+     );
+ 
+     expect(markup).toContain("Acesso não liberado");
+-    expect(markup).toContain("Seu acesso não foi aprovado. Entre em contato com o suporte.");
++    expect(markup).toContain("Sua solicitação não foi aprovada");
+   });
+ });
+diff --git a/src/components/dashboard/access-gate.tsx b/src/components/dashboard/access-gate.tsx
+index 1e41791..5c00680 100644
+--- a/src/components/dashboard/access-gate.tsx
++++ b/src/components/dashboard/access-gate.tsx
+@@ -16,53 +16,40 @@ export function AccessGate({
+   paymentStatus,
+   onManageAccount,
+ }: AccessGateProps) {
+-  const isExpired = paymentStatus === "expired";
+   const isRejected = accessStatus === "rejected";
+-  const isPendingAccess = accessStatus === "pending";
+-
+-  const Icon = isRejected
+-    ? ShieldAlert
+-    : isExpired || isPendingAccess
+-      ? Clock3
+-      : CreditCard;
++  const Icon = isRejected ? ShieldAlert : paymentStatus === "pending" && accessStatus === "approved" ? CreditCard : Clock3;
+ 
+   return (
+     <div className="mx-auto max-w-2xl rounded-3xl border border-[#eee7f5] bg-white p-7 text-center shadow-sm sm:p-10">
+-      <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#f3eaff] text-[#7936c5]">
++      <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#fff1e2] text-[#ff7a1a]">
+         <Icon size={26} />
+       </span>
+-      <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-[#8a55d4]">
++      <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-[#e8660d]">
+         Acesso à biblioteca
+       </p>
+       <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#21182d] sm:text-3xl">
+-        {isRejected
+-          ? "Acesso não liberado"
+-          : isExpired
+-            ? "Seu acesso expirou"
+-            : `Estamos preparando seu acesso, ${name}`}
++        {isRejected ? "Acesso não liberado" : `Estamos preparando seu acesso, ${name}`}
+       </h1>
+       <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#81788a]">
+         {isRejected
+-          ? "Seu acesso não foi aprovado. Entre em contato com o suporte."
+-          : isExpired
+-            ? "Seu acesso expirou. Entre em contato com o suporte."
+-            : isPendingAccess
+-              ? "Sua conta está em processamento. Assim que for aprovada, você poderá acessar a plataforma."
+-              : "Sua conta está aguardando a confirmação do pagamento."}
++          ? "Sua solicitação não foi aprovada. Entre em contato com a equipe para saber mais."
++          : accessStatus !== "approved"
++            ? "Sua conta foi criada e está aguardando a aprovação do administrador. Você poderá acessar os prompts assim que seu acesso for liberado."
++            : "Seu acesso foi aprovado e está aguardando a confirmação do pagamento pelo administrador. A biblioteca será liberada assim que estiver tudo certo."}
+       </p>
+       <div className="mt-7 inline-flex flex-wrap justify-center gap-2">
+         <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${accessStatus === "approved" ? "bg-emerald-50 text-emerald-700" : isRejected ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"}`}>
+           Aprovação: {accessStatus === "approved" ? "Liberada" : isRejected ? "Recusada" : "Pendente"}
+         </span>
+-        <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${paymentStatus === "paid" ? "bg-emerald-50 text-emerald-700" : paymentStatus === "expired" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"}`}>
+-          Pagamento: {paymentStatus === "paid" ? "Confirmado" : paymentStatus === "expired" ? "Expirado" : "Pendente"}
++        <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${paymentStatus === "paid" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
++          Pagamento: {paymentStatus === "paid" ? "Confirmado" : "Pendente"}
+         </span>
+       </div>
+       <div>
+         <button
+           type="button"
+           onClick={onManageAccount}
+-          className="mt-7 inline-flex h-10 items-center gap-2 rounded-xl border border-[#e7d5f8] px-4 text-xs font-bold text-[#7133bd] transition hover:bg-[#f8f2ff]"
++          className="mt-7 inline-flex h-10 items-center gap-2 rounded-xl border border-[#ffd9b3] px-4 text-xs font-bold text-[#ff7a1a] transition hover:bg-[#fff7ea]"
+         >
+           <UserRound size={15} /> Minha conta
+         </button>
+diff --git a/src/components/dashboard/account-settings.tsx b/src/components/dashboard/account-settings.tsx
+index 33a512b..434284d 100644
+--- a/src/components/dashboard/account-settings.tsx
++++ b/src/components/dashboard/account-settings.tsx
+@@ -26,7 +26,7 @@ export function AccountSettings({
+   const [passwordError, setPasswordError] = useState("");
+   const [savingPassword, setSavingPassword] = useState(false);
+   const inputClass =
+-    "mt-1.5 h-11 w-full rounded-xl border border-[#e7e2eb] bg-white px-3.5 text-sm text-[#30253b] outline-none focus:border-[#9c60e9] focus:ring-4 focus:ring-purple-100";
++    "mt-1.5 h-11 w-full rounded-xl border border-[#e7e2eb] bg-white px-3.5 text-sm text-[#30253b] outline-none focus:border-[#ff7a1a] focus:ring-4 focus:ring-orange-100";
+ 
+   async function saveName(event: FormEvent<HTMLFormElement>) {
+     event.preventDefault();
+@@ -69,7 +69,7 @@ export function AccountSettings({
+   return (
+     <div className="mx-auto max-w-3xl">
+       <div className="mb-6">
+-        <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#8a55d4]">
++        <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#e8660d]">
+           Seus dados
+         </p>
+         <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#21182d] sm:text-3xl">
+@@ -83,7 +83,7 @@ export function AccountSettings({
+       <div className="grid gap-5">
+         <section className="rounded-3xl border border-[#ece6f0] bg-white p-5 shadow-sm sm:p-7">
+           <div className="mb-5 flex items-center gap-3">
+-            <span className="grid size-10 place-items-center rounded-xl bg-[#f3eaff] text-[#7936c5]">
++            <span className="grid size-10 place-items-center rounded-xl bg-[#fff1e2] text-[#ff7a1a]">
+               <UserRound size={19} />
+             </span>
+             <div>
+@@ -123,7 +123,7 @@ export function AccountSettings({
+             <button
+               type="submit"
+               disabled={savingName || fullName.trim() === name}
+-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#7133bd] px-4 text-xs font-bold text-white transition hover:bg-[#5e279e] disabled:opacity-50"
++              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#ff7a1a] px-4 text-xs font-bold text-[#2a1400] transition hover:bg-[#e8660d] disabled:opacity-50"
+             >
+               {savingName ? <LoaderCircle size={15} className="animate-spin" /> : <Save size={15} />}
+               Salvar nome
+@@ -133,7 +133,7 @@ export function AccountSettings({
+ 
+         <section className="rounded-3xl border border-[#ece6f0] bg-white p-5 shadow-sm sm:p-7">
+           <div className="mb-5 flex items-center gap-3">
+-            <span className="grid size-10 place-items-center rounded-xl bg-[#f3eaff] text-[#7936c5]">
++            <span className="grid size-10 place-items-center rounded-xl bg-[#fff1e2] text-[#ff7a1a]">
+               <KeyRound size={19} />
+             </span>
+             <div>
+@@ -172,7 +172,7 @@ export function AccountSettings({
+             <button
+               type="submit"
+               disabled={savingPassword}
+-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#e7d5f8] px-4 text-xs font-bold text-[#7133bd] transition hover:bg-[#f8f2ff] disabled:opacity-50"
++              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#ffd9b3] px-4 text-xs font-bold text-[#ff7a1a] transition hover:bg-[#fff7ea] disabled:opacity-50"
+             >
+               {savingPassword && <LoaderCircle size={15} className="animate-spin" />}
+               Atualizar senha
+diff --git a/src/components/dashboard/dashboard-screen.tsx b/src/components/dashboard/dashboard-screen.tsx
+index ab98c17..2cf0c7a 100644
+--- a/src/components/dashboard/dashboard-screen.tsx
++++ b/src/components/dashboard/dashboard-screen.tsx
+@@ -6,6 +6,7 @@ import { AccountSettings } from "@/components/dashboard/account-settings";
+ import { AccessGate } from "@/components/dashboard/access-gate";
+ import { AdminUsers } from "@/components/dashboard/admin-users";
+ import { DashboardShell } from "@/components/dashboard/dashboard-shell";
++import { FeedCollections } from "@/components/dashboard/feed-collections";
+ import { HomeOverview } from "@/components/dashboard/home-overview";
+ import { NicheExplorer } from "@/components/dashboard/niche-explorer";
+ import { PromptLibrary } from "@/components/dashboard/prompt-library";
+@@ -13,6 +14,9 @@ import { ConfirmationModal } from "@/components/ui/confirmation-modal";
+ import { getSupabaseClient } from "@/lib/supabase/client";
+ import type {
+   DashboardSection,
++  FeedCollection,
++  FeedCollectionInput,
++  FeedCollectionPrompt,
+   Niche,
+   NicheInput,
+   Profile,
+@@ -39,12 +43,17 @@ export function DashboardScreen() {
+   const [prompts, setPrompts] = useState<Prompt[]>([]);
+   const [favorites, setFavorites] = useState<string[]>([]);
+   const [favoritesError, setFavoritesError] = useState("");
++  const [feedCollections, setFeedCollections] = useState<FeedCollection[]>([]);
++  const [feedCollectionPrompts, setFeedCollectionPrompts] = useState<
++    FeedCollectionPrompt[]
++  >([]);
++  const [feedMigrationMissing, setFeedMigrationMissing] = useState(false);
+   const [section, setSection] = useState<DashboardSection>("home");
+   const [selectedSubnicheId, setSelectedSubnicheId] = useState<string | null>(null);
+   const [loading, setLoading] = useState(true);
+-  const [error, setError] = useState("");
+   const [promptToDelete, setPromptToDelete] = useState<Prompt | null>(null);
+   const [isDeletingPrompt, setIsDeletingPrompt] = useState(false);
++  const [error, setError] = useState("");
+ 
+   const loadDashboard = useCallback(async () => {
+     if (!supabase) {
+@@ -103,45 +112,20 @@ export function DashboardScreen() {
+       currentProfile.access_until !== null &&
+       new Date(currentProfile.access_until).getTime() <= Date.now();
+     setAccessExpired(accessExpired);
+-
+-  // Lógica centralizada de autorização no servidor.
+-  // Três regras (OR):
+-  // 1. Administrador: acesso direto e permanente (não depende de pagamento)
+-  // 2. Aprovado manualmente: acesso liberado sem precisar de pagamento
+-  // 3. Pagamento confirmado pela Kiwify: acesso automático
+-  const isAdmin = profile?.role === 'admin';
+-  const isManuallyApproved = profile?.access_status === 'approved';
+-  const hasConfirmedKiwifyPayment =
+-    Boolean(profile?.access_until) && new Date(profile!.access_until!).getTime() > Date.now();
+-  
+-  const hasValidAccess = isAdmin || isManuallyApproved || hasConfirmedKiwifyPayment;
+-
+-    if (!hasValidAccess) {
+-      let accessError = "";
+-      if (
+-        currentProfile.payment_status === "expired" ||
+-        accessExpired
+-      ) {
+-        accessError = "Seu acesso expirou. Entre em contato suporte.";
+-      } else if (currentProfile.access_status === "rejected") {
+-        accessError =
+-          "Seu acesso não foi aprovado. Entre em contato com o suporte.";
+-      } else if (currentProfile.payment_status === "pending") {
+-        accessError =
+-          "Sua conta está aguardando a confirmação do pagamento.";
+-      } else if (currentProfile.access_status === "pending") {
+-        accessError =
+-          "Sua conta está em processamento. Assim que for aprovada, você poderá acessar seus nichos e prompts favoritos.";
+-      } else {
+-        accessError =
+-          "Sua conta não tem acesso aprovado. Entre em contato suporte.";
+-      }
+-
++    if (
++      currentProfile.role !== "admin" &&
++      (currentProfile.access_status !== "approved" ||
++        currentProfile.payment_status !== "paid" ||
++        accessExpired)
++    ) {
+       setNiches([]);
+       setSubniches([]);
+       setPrompts([]);
+       setFavorites([]);
+-      setFavoritesError(accessError);
++      setFavoritesError("");
++      setFeedCollections([]);
++      setFeedCollectionPrompts([]);
++      setFeedMigrationMissing(false);
+       setLoading(false);
+       return;
+     }
+@@ -166,6 +150,8 @@ export function DashboardScreen() {
+       { data: subnicheData, error: subnicheError },
+       { data: promptData, error: promptError },
+       { data: favoriteData, error: favoriteError },
++      { data: feedCollectionData, error: feedCollectionError },
++      { data: feedCollectionPromptData, error: feedCollectionPromptError },
+     ] = await Promise.all([
+       supabase.from("niches").select("*").order("sort_order"),
+       supabase.from("subniches").select("*").order("sort_order"),
+@@ -174,6 +160,15 @@ export function DashboardScreen() {
+         .from("prompt_favorites")
+         .select("prompt_id")
+         .eq("user_id", session.user.id),
++      supabase
++        .from("feed_collections")
++        .select("*")
++        .order("sort_order")
++        .order("created_at"),
++      supabase
++        .from("feed_collection_prompts")
++        .select("*")
++        .order("sort_order"),
+     ]);
+ 
+     const dataError = nicheError ?? subnicheError ?? promptError;
+@@ -195,6 +190,19 @@ export function DashboardScreen() {
+       setFavorites((favoriteData ?? []).map((item) => item.prompt_id));
+       setFavoritesError("");
+     }
++    // Coleções de Feed: se a migration ainda não foi aplicada, o dashboard
++    // abre normalmente e só a seção Feed mostra o aviso.
++    if (feedCollectionError || feedCollectionPromptError) {
++      setFeedCollections([]);
++      setFeedCollectionPrompts([]);
++      setFeedMigrationMissing(true);
++    } else {
++      setFeedCollections((feedCollectionData ?? []) as FeedCollection[]);
++      setFeedCollectionPrompts(
++        (feedCollectionPromptData ?? []) as FeedCollectionPrompt[],
++      );
++      setFeedMigrationMissing(false);
++    }
+     setLoading(false);
+   }, [router, setAuthUser, supabase]);
+ 
+@@ -266,6 +274,112 @@ export function DashboardScreen() {
+     );
+   }
+ 
++  async function saveFeedCollection(
++    input: FeedCollectionInput,
++    id?: string,
++  ): Promise<string> {
++    if (!supabase || profile?.role !== "admin") {
++      throw new Error("Somente administradores podem gerenciar coleções.");
++    }
++    const query = id
++      ? supabase.from("feed_collections").update(input).eq("id", id)
++      : supabase.from("feed_collections").insert({
++          ...input,
++          sort_order: feedCollections.length,
++          created_by: profile.id,
++        });
++    const { data, error: saveError } = await query.select("*").maybeSingle();
++    if (saveError || !data) {
++      throw new Error(
++        saveError?.message ??
++          "A coleção não foi salva. Confirme se a migration 202612170001_feed_collections.sql foi aplicada.",
++      );
++    }
++    const saved = data as FeedCollection;
++    setFeedCollections((current) =>
++      id
++        ? current.map((collection) =>
++            collection.id === id ? saved : collection,
++          )
++        : [...current, saved],
++    );
++    setFeedMigrationMissing(false);
++    return saved.id;
++  }
++
++  async function deleteFeedCollection(
++    collection: FeedCollection,
++  ): Promise<boolean> {
++    if (!supabase || profile?.role !== "admin") return false;
++    if (
++      !window.confirm(
++        `Excluir a coleção “${collection.name}”? Os prompts continuam na biblioteca.`,
++      )
++    ) {
++      return false;
++    }
++    const { data, error: deleteError } = await supabase
++      .from("feed_collections")
++      .delete()
++      .eq("id", collection.id)
++      .select("id")
++      .maybeSingle();
++    if (deleteError || !data) {
++      setError("Não foi possível excluir a coleção. Tente novamente.");
++      return false;
++    }
++    setFeedCollections((current) =>
++      current.filter((item) => item.id !== collection.id),
++    );
++    setFeedCollectionPrompts((current) =>
++      current.filter((item) => item.collection_id !== collection.id),
++    );
++    return true;
++  }
++
++  async function saveFeedCollectionPrompts(
++    collectionId: string,
++    promptIds: string[],
++  ) {
++    if (!supabase || profile?.role !== "admin") {
++      throw new Error("Somente administradores podem gerenciar coleções.");
++    }
++    if (promptIds.length > 0) {
++      const { error: upsertError } = await supabase
++        .from("feed_collection_prompts")
++        .upsert(
++          promptIds.map((promptId, index) => ({
++            collection_id: collectionId,
++            prompt_id: promptId,
++            sort_order: index,
++          })),
++          { onConflict: "collection_id,prompt_id" },
++        );
++      if (upsertError) throw new Error(upsertError.message);
++    }
++    let deleteQuery = supabase
++      .from("feed_collection_prompts")
++      .delete()
++      .eq("collection_id", collectionId);
++    if (promptIds.length > 0) {
++      deleteQuery = deleteQuery.not(
++        "prompt_id",
++        "in",
++        `(${promptIds.join(",")})`,
++      );
++    }
++    const { error: deleteError } = await deleteQuery;
++    if (deleteError) throw new Error(deleteError.message);
++    setFeedCollectionPrompts((current) => [
++      ...current.filter((item) => item.collection_id !== collectionId),
++      ...promptIds.map((promptId, index) => ({
++        collection_id: collectionId,
++        prompt_id: promptId,
++        sort_order: index,
++      })),
++    ]);
++  }
++
+   async function toggleFavorite(promptId: string) {
+     if (!supabase || !profile) return;
+     const isFavorite = favorites.includes(promptId);
+@@ -323,11 +437,11 @@ export function DashboardScreen() {
+       .eq("id", prompt.id)
+       .select("id")
+       .maybeSingle();
+-    setIsDeletingPrompt(false);
+     if (deleteError || !data) {
+       setError("Não foi possível excluir o card. Tente novamente.");
+       return;
+     }
++    setIsDeletingPrompt(false);
+     setPrompts((current) => current.filter((item) => item.id !== prompt.id));
+     setFavorites((current) => current.filter((id) => id !== prompt.id));
+     setPromptToDelete(null);
+@@ -372,7 +486,7 @@ export function DashboardScreen() {
+ 
+   if (loading) {
+     return (
+-      <main className="min-h-screen bg-[#f7f5fa] px-5 py-8" aria-busy="true">
++      <main className="min-h-screen bg-[#fffaf2] px-5 py-8" aria-busy="true">
+         <div className="mx-auto w-full max-w-7xl">
+           <p className="text-sm font-semibold text-[#81788a]">Abrindo sua biblioteca...</p>
+           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+@@ -408,20 +522,20 @@ export function DashboardScreen() {
+     }
+ 
+     return (
+-      <main className="grid min-h-screen place-items-center bg-[#f7f5fa] px-5">
++      <main className="grid min-h-screen place-items-center bg-[#fffaf2] px-5">
+         <div role="alert" className="max-w-xl rounded-2xl border border-rose-200 bg-white p-6 text-sm leading-6 text-rose-800 shadow-sm">
+           <p>{error || "Não foi possível abrir o dashboard."}</p>
+           <button
+             type="button"
+             onClick={() => void retryDashboard()}
+-            className="mt-5 rounded-xl bg-[#7133bd] px-4 py-2.5 font-bold text-white"
++            className="mt-5 rounded-xl bg-[#ff7a1a] px-4 py-2.5 font-bold text-white"
+           >
+             Tentar novamente
+           </button>
+           <button
+             type="button"
+             onClick={() => void signOut()}
+-            className="ml-3 mt-5 rounded-xl border border-[#e7e2eb] px-4 py-2.5 font-bold text-[#7133bd]"
++            className="ml-3 mt-5 rounded-xl border border-[#e7e2eb] px-4 py-2.5 font-bold text-[#ff7a1a]"
+           >
+             Sair e voltar ao login
+           </button>
+@@ -431,13 +545,11 @@ export function DashboardScreen() {
+   }
+ 
+   const role = profile.role as UserRole;
+-  const isAdmin = profile?.role === 'admin';
+-  const isManuallyApproved = profile?.access_status === 'approved';
+-  const hasConfirmedKiwifyPayment =
+-    Boolean(profile?.access_until) && new Date(profile!.access_until!).getTime() > Date.now();
+-  const hasValidAccess = isAdmin || isManuallyApproved || hasConfirmedKiwifyPayment;
+-  const accessBlocked = !hasValidAccess;
+-    accessExpired;
++  const accessBlocked =
++    role !== "admin" &&
++    (profile.access_status !== "approved" ||
++      profile.payment_status !== "paid" ||
++      accessExpired);
+   const authUser = useAuthStore.getState().user;
+   const user = {
+     id: profile.id,
+@@ -495,6 +607,22 @@ export function DashboardScreen() {
+         onExploreNiches={() => setSection("niches")}
+       />
+     );
++  } else if (section === "feed") {
++    content = (
++      <FeedCollections
++        collections={feedCollections}
++        collectionPrompts={feedCollectionPrompts}
++        prompts={prompts}
++        subniches={subniches}
++        favorites={favorites}
++        isAdmin={role === "admin"}
++        migrationMissing={feedMigrationMissing}
++        onToggleFavorite={(promptId) => void toggleFavorite(promptId)}
++        onSaveCollection={saveFeedCollection}
++        onDeleteCollection={deleteFeedCollection}
++        onSaveCollectionPrompts={saveFeedCollectionPrompts}
++      />
++    );
+   } else if (section === "favorites" && favoritesError) {
+     content = (
+       <section className="mx-auto max-w-2xl rounded-3xl border border-amber-200 bg-white p-6 text-center shadow-sm sm:p-9">
+@@ -505,7 +633,7 @@ export function DashboardScreen() {
+         <button
+           type="button"
+           onClick={() => void refreshFavorites()}
+-          className="mt-5 rounded-xl bg-[#7133bd] px-4 py-2.5 text-xs font-bold text-white"
++          className="mt-5 rounded-xl bg-[#ff7a1a] px-4 py-2.5 text-xs font-bold text-white"
+         >
+           Tentar novamente
+         </button>
+diff --git a/src/components/dashboard/feed-collections.tsx b/src/components/dashboard/feed-collections.tsx
+new file mode 100644
+index 0000000..6fbecd2
+--- /dev/null
++++ b/src/components/dashboard/feed-collections.tsx
+@@ -0,0 +1,663 @@
++"use client";
++
++import {
++  ArrowLeft,
++  LayoutGrid,
++  LoaderCircle,
++  Pencil,
++  Plus,
++  Search,
++  Trash2,
++  X,
++} from "lucide-react";
++import { useMemo, useState, type FormEvent } from "react";
++import { PromptCard } from "@/components/dashboard/prompt-card";
++import { PromptDetail } from "@/components/dashboard/prompt-detail";
++import type {
++  FeedCollection,
++  FeedCollectionInput,
++  FeedCollectionPrompt,
++  Prompt,
++  Subniche,
++} from "@/lib/dashboard/types";
++
++type FeedCollectionsProps = {
++  collections: FeedCollection[];
++  collectionPrompts: FeedCollectionPrompt[];
++  prompts: Prompt[];
++  subniches: Subniche[];
++  favorites: string[];
++  isAdmin: boolean;
++  migrationMissing: boolean;
++  onToggleFavorite: (promptId: string) => void;
++  onSaveCollection: (
++    input: FeedCollectionInput,
++    id?: string,
++  ) => Promise<string>;
++  onDeleteCollection: (collection: FeedCollection) => Promise<boolean>;
++  onSaveCollectionPrompts: (
++    collectionId: string,
++    promptIds: string[],
++  ) => Promise<void>;
++};
++
++const inputClass =
++  "mt-1.5 h-11 w-full rounded-xl border border-[#e7e2eb] bg-white px-3.5 text-sm text-[#30253b] outline-none focus:border-[#ff7a1a] focus:ring-4 focus:ring-orange-100";
++
++export function FeedCollections({
++  collections,
++  collectionPrompts,
++  prompts,
++  subniches,
++  favorites,
++  isAdmin,
++  migrationMissing,
++  onToggleFavorite,
++  onSaveCollection,
++  onDeleteCollection,
++  onSaveCollectionPrompts,
++}: FeedCollectionsProps) {
++  const [openCollectionId, setOpenCollectionId] = useState<string | null>(null);
++  const [editing, setEditing] = useState<FeedCollection | "new" | null>(null);
++  const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
++
++  const promptById = useMemo(
++    () => new Map(prompts.map((prompt) => [prompt.id, prompt])),
++    [prompts],
++  );
++  const subnicheName = useMemo(
++    () => new Map(subniches.map((subniche) => [subniche.id, subniche.name])),
++    [subniches],
++  );
++
++  function promptsOf(collectionId: string): Prompt[] {
++    return collectionPrompts
++      .filter((item) => item.collection_id === collectionId)
++      .sort((a, b) => a.sort_order - b.sort_order)
++      .map((item) => promptById.get(item.prompt_id))
++      .filter((prompt): prompt is Prompt => Boolean(prompt));
++  }
++
++  const openCollection =
++    collections.find((collection) => collection.id === openCollectionId) ??
++    null;
++
++  if (migrationMissing) {
++    return (
++      <section className="mx-auto max-w-2xl rounded-3xl border border-amber-200 bg-white p-6 text-center shadow-sm sm:p-9">
++        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#fff1e2] text-[#e8660d]">
++          <LayoutGrid size={26} />
++        </span>
++        <h1 className="mt-5 text-xl font-extrabold text-[#21182d]">
++          Feed em preparação
++        </h1>
++        <p role="alert" className="mt-2 text-sm leading-6 text-[#81788a]">
++          As coleções de feed ainda não foram ativadas no banco de dados.
++          Aplique a migration{" "}
++          <strong>202612170001_feed_collections.sql</strong> no Supabase para
++          liberar esta área. O restante da biblioteca continua funcionando
++          normalmente.
++        </p>
++      </section>
++    );
++  }
++
++  return (
++    <div>
++      {!openCollection && (
++        <>
++          <section className="relative overflow-hidden rounded-[26px] bg-[#170b24] p-6 text-white sm:p-9">
++            <div className="absolute -right-10 -top-20 size-72 rounded-full bg-[#ff7a1a]/25 blur-3xl" />
++            <div className="relative max-w-2xl">
++              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-[#ffb27a]">
++                <LayoutGrid size={13} /> COLEÇÕES DE FEED
++              </span>
++              <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-[-0.035em] sm:text-4xl">
++                Feeds harmonizados, prontos para postar.
++              </h1>
++              <p className="mt-3 max-w-xl text-sm leading-6 text-white/70">
++                Coleções de prompts que combinam entre si para o seu Instagram
++                ficar com cara de agência. Abra uma coleção, copie os prompts
++                na ordem e monte o feed completo.
++              </p>
++              {isAdmin && (
++                <button
++                  type="button"
++                  onClick={() => setEditing("new")}
++                  className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#ff7a1a] px-4 text-xs font-black text-[#2a1400] transition hover:bg-[#ffb27a]"
++                >
++                  <Plus size={15} /> Nova coleção
++                </button>
++              )}
++            </div>
++          </section>
++
++          {collections.length === 0 ? (
++            <section className="mt-8 rounded-3xl border border-dashed border-[#ffd9b3] bg-white p-8 text-center sm:p-12">
++              <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#fff1e2] text-[#e8660d]">
++                <LayoutGrid size={26} />
++              </span>
++              <h2 className="mt-5 text-lg font-extrabold text-[#21182d]">
++                Nenhuma coleção de feed ainda
++              </h2>
++              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#81788a]">
++                {isAdmin
++                  ? "Crie a primeira coleção, dê um nome a ela e escolha os prompts que harmonizam o feed."
++                  : "As coleções de feed harmonizado estão a caminho. Volte em breve para ver as novidades."}
++              </p>
++              {isAdmin && (
++                <button
++                  type="button"
++                  onClick={() => setEditing("new")}
++                  className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#ff7a1a] px-4 text-xs font-black text-[#2a1400] transition hover:bg-[#ffb27a]"
++                >
++                  <Plus size={15} /> Nova coleção
++                </button>
++              )}
++            </section>
++          ) : (
++            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
++              {collections.map((collection) => {
++                const collectionItems = promptsOf(collection.id);
++                const previewImages = [
++                  ...(collection.cover_image_url
++                    ? [collection.cover_image_url]
++                    : []),
++                  ...collectionItems.map((prompt) => prompt.image_url),
++                ].slice(0, 9);
++                return (
++                  <article
++                    key={collection.id}
++                    className="overflow-hidden rounded-3xl border border-[#f0e2d2] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:shadow-orange-950/5"
++                  >
++                    <button
++                      type="button"
++                      onClick={() => setOpenCollectionId(collection.id)}
++                      aria-label={`Abrir coleção ${collection.name}`}
++                      className="block w-full text-left"
++                    >
++                      <span className="grid grid-cols-3 gap-0.5 bg-[#170b24]">
++                        {previewImages.length > 0 ? (
++                          previewImages.map((imageUrl, index) => (
++                            <span
++                              key={`${collection.id}-${index}`}
++                              aria-hidden="true"
++                              className="aspect-square bg-cover bg-center"
++                              style={{ backgroundImage: `url("${imageUrl}")` }}
++                            />
++                          ))
++                        ) : (
++                          <span className="col-span-3 grid aspect-[3/1] place-items-center text-[#ffb27a]">
++                            <LayoutGrid size={28} />
++                          </span>
++                        )}
++                      </span>
++                      <span className="block p-5">
++                        <span className="flex items-center gap-2">
++                          <span className="truncate text-base font-extrabold text-[#21182d]">
++                            {collection.name}
++                          </span>
++                          {!collection.is_published && (
++                            <span className="shrink-0 rounded-full bg-[#fff1e2] px-2 py-0.5 text-[10px] font-bold text-[#b34d00]">
++                              Não publicada
++                            </span>
++                          )}
++                        </span>
++                        {collection.description && (
++                          <span className="mt-1.5 line-clamp-2 block text-xs leading-5 text-[#81788a]">
++                            {collection.description}
++                          </span>
++                        )}
++                        <span className="mt-3 inline-flex rounded-full bg-[#ff7a1a] px-2.5 py-1 text-[11px] font-black text-[#2a1400]">
++                          {collectionItems.length}{" "}
++                          {collectionItems.length === 1
++                            ? "prompt"
++                            : "prompts"}{" "}
++                          ›
++                        </span>
++                      </span>
++                    </button>
++                    {isAdmin && (
++                      <div className="flex gap-2 border-t border-[#f0e2d2] px-5 py-3">
++                        <button
++                          type="button"
++                          onClick={() => setEditing(collection)}
++                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ffd9b3] px-3 text-[11px] font-bold text-[#e8660d] transition hover:bg-[#fff7ea]"
++                        >
++                          <Pencil size={12} /> Editar coleção
++                        </button>
++                        <button
++                          type="button"
++                          onClick={() => void onDeleteCollection(collection)}
++                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-200 px-3 text-[11px] font-bold text-rose-700 transition hover:bg-rose-50"
++                        >
++                          <Trash2 size={12} /> Excluir
++                        </button>
++                      </div>
++                    )}
++                  </article>
++                );
++              })}
++            </div>
++          )}
++        </>
++      )}
++
++      {openCollection && (
++        <div>
++          <button
++            type="button"
++            onClick={() => setOpenCollectionId(null)}
++            className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#ffd9b3] bg-white px-3 text-xs font-bold text-[#e8660d] transition hover:bg-[#fff7ea]"
++          >
++            <ArrowLeft size={14} /> Todas as coleções
++          </button>
++
++          <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
++            <div className="min-w-0">
++              <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#e8660d]">
++                Coleção de feed
++              </p>
++              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#21182d] sm:text-3xl">
++                {openCollection.name}
++                {!openCollection.is_published && (
++                  <span className="ml-3 align-middle rounded-full bg-[#fff1e2] px-2.5 py-1 text-[10px] font-bold text-[#b34d00]">
++                    Não publicada
++                  </span>
++                )}
++              </h1>
++              {openCollection.description && (
++                <p className="mt-2 max-w-2xl text-sm leading-6 text-[#81788a]">
++                  {openCollection.description}
++                </p>
++              )}
++            </div>
++            {isAdmin && (
++              <div className="flex gap-2">
++                <button
++                  type="button"
++                  onClick={() => setEditing(openCollection)}
++                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#ffd9b3] bg-white px-3 text-xs font-bold text-[#e8660d] transition hover:bg-[#fff7ea]"
++                >
++                  <Pencil size={13} /> Editar coleção
++                </button>
++                <button
++                  type="button"
++                  onClick={() => {
++                    void onDeleteCollection(openCollection).then((deleted) => {
++                      if (deleted) setOpenCollectionId(null);
++                    });
++                  }}
++                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-50"
++                >
++                  <Trash2 size={13} /> Excluir
++                </button>
++              </div>
++            )}
++          </div>
++
++          {promptsOf(openCollection.id).length === 0 ? (
++            <section className="mt-8 rounded-3xl border border-dashed border-[#ffd9b3] bg-white p-8 text-center">
++              <h2 className="text-base font-extrabold text-[#21182d]">
++                Esta coleção ainda não tem prompts
++              </h2>
++              <p className="mt-2 text-sm text-[#81788a]">
++                {isAdmin
++                  ? "Edite a coleção e escolha os prompts que vão harmonizar este feed."
++                  : "Os prompts desta coleção estão sendo preparados."}
++              </p>
++            </section>
++          ) : (
++            <>
++              <section
++                aria-label="Prévia do feed harmonizado"
++                className="mx-auto mt-8 max-w-xl overflow-hidden rounded-3xl border border-[#f0e2d2] bg-white shadow-sm"
++              >
++                <div className="flex items-center gap-2 border-b border-[#f0e2d2] px-4 py-3">
++                  <span className="grid size-8 place-items-center rounded-full bg-[#170b24] text-[#ffb27a]">
++                    <LayoutGrid size={15} />
++                  </span>
++                  <div className="min-w-0">
++                    <p className="truncate text-sm font-extrabold text-[#21182d]">
++                      {openCollection.name}
++                    </p>
++                    <p className="text-[11px] text-[#81788a]">
++                      Prévia do feed · {promptsOf(openCollection.id).length}{" "}
++                      artes na ordem
++                    </p>
++                  </div>
++                </div>
++                <div className="grid grid-cols-3 gap-0.5">
++                  {promptsOf(openCollection.id).map((prompt) => (
++                    <button
++                      key={prompt.id}
++                      type="button"
++                      onClick={() => setSelectedPrompt(prompt)}
++                      aria-label={`Ver ${prompt.title}`}
++                      className="aspect-square bg-cover bg-center transition hover:opacity-90"
++                      style={{
++                        backgroundImage: `url("${prompt.image_url}")`,
++                      }}
++                    />
++                  ))}
++                </div>
++              </section>
++
++              <h2 className="mt-10 text-lg font-extrabold text-[#21182d]">
++                Prompts da coleção
++              </h2>
++              <p className="mt-1 text-xs text-[#81788a]">
++                Copie cada prompt na ordem da grade para montar o feed
++                harmonizado.
++              </p>
++              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
++                {promptsOf(openCollection.id).map((prompt) => (
++                  <PromptCard
++                    key={prompt.id}
++                    prompt={prompt}
++                    subnicheName={subnicheName.get(prompt.subniche_id) ?? "Feed"}
++                    isAdmin={false}
++                    isFavorite={favorites.includes(prompt.id)}
++                    onOpen={() => setSelectedPrompt(prompt)}
++                    onEdit={() => setSelectedPrompt(prompt)}
++                    onToggleFavorite={() => onToggleFavorite(prompt.id)}
++                  />
++                ))}
++              </div>
++            </>
++          )}
++        </div>
++      )}
++
++      {editing && (
++        <FeedCollectionEditor
++          key={editing === "new" ? "new" : editing.id}
++          collection={editing === "new" ? null : editing}
++          prompts={prompts}
++          initialPromptIds={
++            editing === "new"
++              ? []
++              : collectionPrompts
++                  .filter((item) => item.collection_id === editing.id)
++                  .sort((a, b) => a.sort_order - b.sort_order)
++                  .map((item) => item.prompt_id)
++          }
++          onClose={() => setEditing(null)}
++          onSaveCollection={onSaveCollection}
++          onSaveCollectionPrompts={onSaveCollectionPrompts}
++        />
++      )}
++
++      {selectedPrompt && (
++        <PromptDetail
++          prompt={selectedPrompt}
++          isFavorite={favorites.includes(selectedPrompt.id)}
++          onClose={() => setSelectedPrompt(null)}
++          onToggleFavorite={() => onToggleFavorite(selectedPrompt.id)}
++        />
++      )}
++    </div>
++  );
++}
++
++type FeedCollectionEditorProps = {
++  collection: FeedCollection | null;
++  prompts: Prompt[];
++  initialPromptIds: string[];
++  onClose: () => void;
++  onSaveCollection: (
++    input: FeedCollectionInput,
++    id?: string,
++  ) => Promise<string>;
++  onSaveCollectionPrompts: (
++    collectionId: string,
++    promptIds: string[],
++  ) => Promise<void>;
++};
++
++function FeedCollectionEditor({
++  collection,
++  prompts,
++  initialPromptIds,
++  onClose,
++  onSaveCollection,
++  onSaveCollectionPrompts,
++}: FeedCollectionEditorProps) {
++  const [name, setName] = useState(collection?.name ?? "");
++  const [description, setDescription] = useState(collection?.description ?? "");
++  const [coverImageUrl, setCoverImageUrl] = useState(
++    collection?.cover_image_url ?? "",
++  );
++  const [isPublished, setIsPublished] = useState(
++    collection?.is_published ?? true,
++  );
++  const [selectedIds, setSelectedIds] = useState<string[]>(initialPromptIds);
++  const [search, setSearch] = useState("");
++  const [error, setError] = useState("");
++  const [saving, setSaving] = useState(false);
++
++  const visiblePrompts = useMemo(() => {
++    const term = search.trim().toLowerCase();
++    const filtered = term
++      ? prompts.filter((prompt) =>
++          prompt.title.toLowerCase().includes(term),
++        )
++      : prompts;
++    return filtered.slice(0, 60);
++  }, [prompts, search]);
++
++  function togglePrompt(promptId: string) {
++    setSelectedIds((current) =>
++      current.includes(promptId)
++        ? current.filter((id) => id !== promptId)
++        : [...current, promptId],
++    );
++  }
++
++  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault();
++    if (!name.trim()) {
++      setError("Dê um nome para a coleção.");
++      return;
++    }
++    setError("");
++    setSaving(true);
++    try {
++      const collectionId = await onSaveCollection(
++        {
++          name: name.trim(),
++          description: description.trim(),
++          cover_image_url: coverImageUrl.trim(),
++          is_published: isPublished,
++        },
++        collection?.id,
++      );
++      await onSaveCollectionPrompts(collectionId, selectedIds);
++      onClose();
++    } catch (saveError) {
++      setError(
++        saveError instanceof Error
++          ? saveError.message
++          : "Não foi possível salvar a coleção.",
++      );
++    } finally {
++      setSaving(false);
++    }
++  }
++
++  return (
++    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#150c20]/65 p-4 backdrop-blur-sm">
++      <section
++        role="dialog"
++        aria-modal="true"
++        aria-labelledby="feed-collection-editor-title"
++        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-7"
++      >
++        <div className="mb-5 flex items-start justify-between gap-4">
++          <div>
++            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#e8660d]">
++              Administração do Feed
++            </p>
++            <h2
++              id="feed-collection-editor-title"
++              className="mt-1 text-xl font-extrabold text-[#21182d]"
++            >
++              {collection ? "Editar coleção" : "Nova coleção"}
++            </h2>
++          </div>
++          <button
++            type="button"
++            aria-label="Fechar editor de coleção"
++            onClick={onClose}
++            className="grid size-9 place-items-center rounded-full bg-[#fff7ea] text-[#e8660d] hover:bg-[#fff1e2]"
++          >
++            <X size={17} />
++          </button>
++        </div>
++
++        <form onSubmit={handleSubmit}>
++          <label className="block text-xs font-bold text-[#30253b]">
++            Nome da coleção
++            <input
++              value={name}
++              onChange={(event) => setName(event.target.value)}
++              placeholder="Ex.: Feed Hamburgueria Vermelho"
++              className={inputClass}
++              required
++            />
++          </label>
++          <label className="mt-4 block text-xs font-bold text-[#30253b]">
++            Descrição
++            <textarea
++              value={description}
++              onChange={(event) => setDescription(event.target.value)}
++              placeholder="Para quem é esta coleção e como o feed fica harmonizado."
++              rows={2}
++              className="mt-1.5 w-full resize-y rounded-xl border border-[#e7e2eb] bg-white px-3.5 py-3 text-sm text-[#30253b] outline-none focus:border-[#ff7a1a] focus:ring-4 focus:ring-orange-100"
++            />
++          </label>
++          <label className="mt-4 block text-xs font-bold text-[#30253b]">
++            URL da capa (opcional)
++            <input
++              value={coverImageUrl}
++              onChange={(event) => setCoverImageUrl(event.target.value)}
++              placeholder="https://… (sem capa, usamos as artes dos prompts)"
++              className={inputClass}
++            />
++          </label>
++          <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-[#30253b]">
++            <input
++              type="checkbox"
++              checked={isPublished}
++              onChange={(event) => setIsPublished(event.target.checked)}
++              className="size-4 accent-[#ff7a1a]"
++            />
++            Coleção publicada (visível para os clientes)
++          </label>
++
++          <div className="mt-6">
++            <div className="flex flex-wrap items-center justify-between gap-2">
++              <h3 className="text-sm font-extrabold text-[#21182d]">
++                Prompts da coleção
++              </h3>
++              <span className="rounded-full bg-[#fff1e2] px-2.5 py-1 text-[11px] font-bold text-[#b34d00]">
++                {selectedIds.length} selecionado
++                {selectedIds.length === 1 ? "" : "s"} · a ordem de seleção é a
++                ordem do feed
++              </span>
++            </div>
++            <label className="relative mt-3 block">
++              <Search
++                size={15}
++                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#81788a]"
++              />
++              <input
++                value={search}
++                onChange={(event) => setSearch(event.target.value)}
++                placeholder="Buscar prompt pelo título…"
++                aria-label="Buscar prompt pelo título"
++                className="h-11 w-full rounded-xl border border-[#e7e2eb] bg-white pl-10 pr-3.5 text-sm text-[#30253b] outline-none focus:border-[#ff7a1a] focus:ring-4 focus:ring-orange-100"
++              />
++            </label>
++            <div className="mt-3 max-h-72 space-y-1 overflow-y-auto rounded-2xl border border-[#f0e2d2] bg-[#fffaf2] p-2">
++              {visiblePrompts.length === 0 ? (
++                <p className="px-3 py-6 text-center text-xs text-[#81788a]">
++                  Nenhum prompt encontrado com esse título.
++                </p>
++              ) : (
++                visiblePrompts.map((prompt) => {
++                  const order = selectedIds.indexOf(prompt.id);
++                  const checked = order >= 0;
++                  return (
++                    <label
++                      key={prompt.id}
++                      className={`flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 transition ${
++                        checked ? "bg-[#fff1e2]" : "hover:bg-white"
++                      }`}
++                    >
++                      <input
++                        type="checkbox"
++                        checked={checked}
++                        onChange={() => togglePrompt(prompt.id)}
++                        className="size-4 shrink-0 accent-[#ff7a1a]"
++                      />
++                      <span
++                        aria-hidden="true"
++                        className="size-10 shrink-0 rounded-lg bg-cover bg-center"
++                        style={{
++                          backgroundImage: `url("${prompt.image_url}")`,
++                        }}
++                      />
++                      <span className="min-w-0 flex-1">
++                        <span className="block truncate text-xs font-bold text-[#30253b]">
++                          {prompt.title}
++                        </span>
++                        <span className="block truncate text-[11px] text-[#81788a]">
++                          {prompt.category}
++                          {prompt.is_published ? "" : " · não publicado"}
++                        </span>
++                      </span>
++                      {checked && (
++                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#ff7a1a] text-[11px] font-black text-[#2a1400]">
++                          {order + 1}
++                        </span>
++                      )}
++                    </label>
++                  );
++                })
++              )}
++            </div>
++            <p className="mt-2 text-[11px] text-[#81788a]">
++              Mostrando até 60 prompts por busca. Use a busca para encontrar os
++              demais; os já selecionados continuam salvos mesmo fora da lista.
++            </p>
++          </div>
++
++          {error && (
++            <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
++              {error}
++            </p>
++          )}
++
++          <div className="mt-6 flex gap-2">
++            <button
++              type="submit"
++              disabled={saving}
++              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#ff7a1a] px-4 text-sm font-black text-[#2a1400] transition hover:bg-[#e8660d] disabled:opacity-50"
++            >
++              {saving && <LoaderCircle size={16} className="animate-spin" />}
++              {collection ? "Salvar coleção" : "Criar coleção"}
++            </button>
++            <button
++              type="button"
++              onClick={onClose}
++              className="h-11 rounded-xl border border-[#ffd9b3] px-4 text-sm font-bold text-[#e8660d] transition hover:bg-[#fff7ea]"
++            >
++              Cancelar
++            </button>
++          </div>
++        </form>
++      </section>
++    </div>
++  );
++}
+diff --git a/src/components/dashboard/niche-editor.tsx b/src/components/dashboard/niche-editor.tsx
+index 0ce0e5d..563d470 100644
+--- a/src/components/dashboard/niche-editor.tsx
++++ b/src/components/dashboard/niche-editor.tsx
+@@ -58,7 +58,7 @@ export function NicheEditor({
+   }
+ 
+   const inputClass =
+-    "mt-1.5 h-11 w-full rounded-xl border border-[#e7e2eb] bg-white px-3.5 text-sm text-[#30253b] outline-none focus:border-[#9c60e9] focus:ring-4 focus:ring-purple-100";
++    "mt-1.5 h-11 w-full rounded-xl border border-[#e7e2eb] bg-white px-3.5 text-sm text-[#30253b] outline-none focus:border-[#ff7a1a] focus:ring-4 focus:ring-orange-100";
+ 
+   return (
+     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#150c20]/65 p-4 backdrop-blur-sm">
+@@ -70,7 +70,7 @@ export function NicheEditor({
+       >
+         <div className="mb-5 flex items-start justify-between gap-4">
+           <div>
+-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a55d4]">
++            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#e8660d]">
+               Administração de nichos
+             </p>
+             <h2 id="niche-editor-title" className="mt-1 text-xl font-extrabold text-[#21182d]">
+@@ -108,7 +108,7 @@ export function NicheEditor({
+                 maxLength={300}
+                 value={description}
+                 onChange={(event) => setDescription(event.target.value)}
+-                className="mt-1.5 w-full resize-y rounded-xl border border-[#e7e2eb] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#9c60e9] focus:ring-4 focus:ring-purple-100"
++                className="mt-1.5 w-full resize-y rounded-xl border border-[#e7e2eb] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#ff7a1a] focus:ring-4 focus:ring-orange-100"
+               />
+             </label>
+           )}
+@@ -138,7 +138,7 @@ export function NicheEditor({
+           <button
+             type="submit"
+             disabled={saving}
+-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7832cf] to-[#6322b4] text-sm font-bold text-white disabled:opacity-50"
++            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#ff7a1a] to-[#6322b4] text-sm font-bold text-white disabled:opacity-50"
+           >
+             {saving && <LoaderCircle size={16} className="animate-spin" />}
+             {saving ? "Salvando..." : "Salvar alterações"}
+diff --git a/src/components/dashboard/niche-explorer.tsx b/src/components/dashboard/niche-explorer.tsx
+index e6f6864..be28b5a 100644
+--- a/src/components/dashboard/niche-explorer.tsx
++++ b/src/components/dashboard/niche-explorer.tsx
+@@ -35,7 +35,7 @@ export function NicheExplorer({
+   return (
+     <div>
+       <div className="mb-6">
+-        <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#8a55d4]">
++        <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#e8660d]">
+           Navegue por assunto
+         </p>
+         <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#21182d] sm:text-3xl">
+@@ -59,7 +59,7 @@ export function NicheExplorer({
+               className="overflow-hidden rounded-3xl border border-[#ece6f0] bg-white shadow-sm"
+             >
+               <div
+-                className="relative flex min-h-40 items-end justify-between gap-4 bg-cover bg-[position:center_top] p-5 text-white sm:min-h-48 sm:p-7"
++                className="relative flex min-h-40 items-end justify-between gap-4 bg-cover bg-center p-5 text-white sm:min-h-48 sm:p-7"
+                 style={{
+                   backgroundImage: `linear-gradient(90deg,rgba(20,12,28,.9),rgba(20,12,28,.24)),url("${niche.cover_image_url}")`,
+                 }}
+@@ -105,7 +105,7 @@ export function NicheExplorer({
+                         <div
+                           role="img"
+                           aria-label={subniche.name}
+-                          className="h-36 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.02]"
++                          className="h-36 bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
+                           style={{
+                             backgroundImage: `linear-gradient(180deg,transparent 35%,rgba(22,12,30,.68)),url("${subniche.cover_image_url}")`,
+                           }}
+@@ -121,7 +121,7 @@ export function NicheExplorer({
+                           </span>
+                           <ArrowRight
+                             size={16}
+-                            className="shrink-0 text-[#8a55d4] transition-transform group-hover:translate-x-1"
++                            className="shrink-0 text-[#e8660d] transition-transform group-hover:translate-x-1"
+                           />
+                         </div>
+                       </button>
+@@ -130,7 +130,7 @@ export function NicheExplorer({
+                           type="button"
+                           onClick={() => setEditing({ niche, subniche })}
+                           aria-label={`Editar ${subniche.name}`}
+-                          className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-white/90 text-[#7133bd] shadow transition hover:bg-white"
++                          className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-white/90 text-[#ff7a1a] shadow transition hover:bg-white"
+                         >
+                           <Pencil size={14} />
+                         </button>
+diff --git a/src/components/dashboard/prompt-card.tsx b/src/components/dashboard/prompt-card.tsx
+index 8cd737e..b34632e 100644
+--- a/src/components/dashboard/prompt-card.tsx
++++ b/src/components/dashboard/prompt-card.tsx
+@@ -39,7 +39,7 @@ export function PromptCard({
+   }
+ 
+   return (
+-    <article className="group overflow-hidden rounded-2xl border border-[#ece6f0] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:shadow-purple-950/5">
++    <article className="group overflow-hidden rounded-2xl border border-[#ece6f0] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:shadow-orange-950/5">
+       <div className="relative aspect-[4/5] overflow-hidden">
+         <button
+           type="button"
+@@ -49,7 +49,7 @@ export function PromptCard({
+         >
+           <span
+             aria-hidden="true"
+-            className="absolute inset-0 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.01]"
++            className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.01]"
+             style={{
+               backgroundImage: `linear-gradient(180deg,transparent 35%,rgba(22,12,30,.6)),url("${prompt.image_url}")`,
+             }}
+@@ -90,7 +90,7 @@ export function PromptCard({
+                 ? "bg-emerald-500 text-white"
+                 : copyError
+                   ? "bg-red-500 text-white"
+-                  : "bg-[#7133bd] text-white hover:bg-[#5f27a3]"
++                  : "bg-[#ff7a1a] text-[#2a1400] hover:bg-[#e8660d]"
+             }`}
+           >
+             {copied ? <Check size={14} /> : <Copy size={14} />}
+@@ -101,7 +101,7 @@ export function PromptCard({
+               type="button"
+               onClick={onEdit}
+               aria-label={`Editar ${prompt.title}`}
+-              className="grid size-9 place-items-center rounded-lg border border-[#e7d5f8] text-[#7133bd] transition hover:bg-[#f8f2ff]"
++              className="grid size-9 place-items-center rounded-lg border border-[#ffd9b3] text-[#ff7a1a] transition hover:bg-[#fff7ea]"
+             >
+               <Pencil size={14} />
+             </button>
+diff --git a/src/components/dashboard/prompt-detail.tsx b/src/components/dashboard/prompt-detail.tsx
+index 7ece852..fe515bf 100644
+--- a/src/components/dashboard/prompt-detail.tsx
++++ b/src/components/dashboard/prompt-detail.tsx
+@@ -48,7 +48,7 @@ export function PromptDetail({ prompt, isFavorite, onClose, onToggleFavorite }:
+         className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl"
+       >
+         <div
+-          className="relative mx-auto aspect-[4/5] w-[min(100%,52vh)] rounded-b-3xl bg-cover bg-[position:center_top]"
++          className="relative mx-auto aspect-[4/5] w-[min(100%,52vh)] rounded-b-3xl bg-cover bg-center"
+           style={{
+             backgroundImage: `linear-gradient(180deg,transparent,rgba(20,12,27,.65)),url("${prompt.image_url}")`,
+           }}
+@@ -74,14 +74,14 @@ export function PromptDetail({ prompt, isFavorite, onClose, onToggleFavorite }:
+             type="button"
+             aria-pressed={isFavorite}
+             onClick={onToggleFavorite}
+-            className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg border border-[#e7d5f8] px-3 text-xs font-bold text-[#7133bd] transition hover:bg-[#f8f2ff]"
++            className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg border border-[#ffd9b3] px-3 text-xs font-bold text-[#ff7a1a] transition hover:bg-[#fff7ea]"
+           >
+             <Heart size={15} fill={isFavorite ? "currentColor" : "none"} />
+             {isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+           </button>
+           <div className="mt-5 rounded-2xl border border-[#eee7f5] bg-[#faf8fc] px-4 pb-4">
+             <details className="group">
+-              <summary className="flex cursor-pointer list-none items-center gap-2 py-4 text-[11px] font-bold uppercase tracking-[0.15em] text-[#7133bd] [&::-webkit-details-marker]:hidden">
++              <summary className="flex cursor-pointer list-none items-center gap-2 py-4 text-[11px] font-bold uppercase tracking-[0.15em] text-[#ff7a1a] [&::-webkit-details-marker]:hidden">
+                 <span className="group-open:hidden">Ver prompt completo</span>
+                 <span className="hidden group-open:inline">Ocultar prompt</span>
+                 <span
+@@ -108,7 +108,7 @@ export function PromptDetail({ prompt, isFavorite, onClose, onToggleFavorite }:
+             <button
+               type="button"
+               onClick={copyPrompt}
+-              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7832cf] to-[#6322b4] text-sm font-bold text-white transition hover:opacity-95"
++              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#ff7a1a] to-[#6322b4] text-sm font-bold text-white transition hover:opacity-95"
+             >
+               {copied ? <Check size={16} /> : <Copy size={16} />}
+               {copied ? "Prompt copiado!" : "Copiar prompt"}
+diff --git a/src/components/dashboard/prompt-editor.tsx b/src/components/dashboard/prompt-editor.tsx
+index 7c0fa89..d9099d2 100644
+--- a/src/components/dashboard/prompt-editor.tsx
++++ b/src/components/dashboard/prompt-editor.tsx
+@@ -58,7 +58,7 @@ export function PromptEditor({ subniches, prompt, onClose, onSave }: PromptEdito
+   }
+ 
+   const inputClass =
+-    "mt-1.5 h-11 w-full rounded-xl border border-[#e7e2eb] bg-white px-3.5 text-sm text-[#30253b] outline-none focus:border-[#9c60e9] focus:ring-4 focus:ring-purple-100";
++    "mt-1.5 h-11 w-full rounded-xl border border-[#e7e2eb] bg-white px-3.5 text-sm text-[#30253b] outline-none focus:border-[#ff7a1a] focus:ring-4 focus:ring-orange-100";
+ 
+   return (
+     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#150c20]/65 p-4 backdrop-blur-sm">
+@@ -70,7 +70,7 @@ export function PromptEditor({ subniches, prompt, onClose, onSave }: PromptEdito
+       >
+         <div className="mb-5 flex items-start justify-between gap-4">
+           <div>
+-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a55d4]">
++            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#e8660d]">
+               Biblioteca
+             </p>
+             <h2 id="prompt-editor-title" className="mt-1 text-xl font-extrabold text-[#21182d]">
+@@ -125,7 +125,7 @@ export function PromptEditor({ subniches, prompt, onClose, onSave }: PromptEdito
+               value={form.description}
+               onChange={(event) => update("description", event.target.value)}
+               placeholder="Explique o resultado que este prompt ajuda a criar."
+-              className="mt-1.5 w-full resize-y rounded-xl border border-[#e7e2eb] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#9c60e9] focus:ring-4 focus:ring-purple-100"
++              className="mt-1.5 w-full resize-y rounded-xl border border-[#e7e2eb] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#ff7a1a] focus:ring-4 focus:ring-orange-100"
+             />
+           </label>
+ 
+@@ -166,7 +166,7 @@ export function PromptEditor({ subniches, prompt, onClose, onSave }: PromptEdito
+                 type="checkbox"
+                 checked={form.is_published}
+                 onChange={(event) => update("is_published", event.target.checked)}
+-                className="size-4 accent-[#7936c5]"
++                className="size-4 accent-[#ff7a1a]"
+               />
+               Publicado para usuários
+             </label>
+@@ -180,7 +180,7 @@ export function PromptEditor({ subniches, prompt, onClose, onSave }: PromptEdito
+               value={form.prompt_text}
+               onChange={(event) => update("prompt_text", event.target.value)}
+               placeholder="Descreva o prompt completo que o cliente poderá consultar e copiar."
+-              className="mt-1.5 w-full resize-y rounded-xl border border-[#e7e2eb] bg-white px-3.5 py-3 text-sm leading-6 outline-none focus:border-[#9c60e9] focus:ring-4 focus:ring-purple-100"
++              className="mt-1.5 w-full resize-y rounded-xl border border-[#e7e2eb] bg-white px-3.5 py-3 text-sm leading-6 outline-none focus:border-[#ff7a1a] focus:ring-4 focus:ring-orange-100"
+             />
+           </label>
+ 
+@@ -192,7 +192,7 @@ export function PromptEditor({ subniches, prompt, onClose, onSave }: PromptEdito
+           <button
+             type="submit"
+             disabled={saving || subniches.length === 0}
+-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7832cf] to-[#6322b4] text-sm font-bold text-white disabled:opacity-50"
++            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#ff7a1a] to-[#6322b4] text-sm font-bold text-white disabled:opacity-50"
+           >
+             {saving && <LoaderCircle size={16} className="animate-spin" />}
+             {saving ? "Salvando..." : prompt ? "Salvar alterações" : "Publicar card"}
+diff --git a/src/components/dashboard/prompt-library.tsx b/src/components/dashboard/prompt-library.tsx
+index 2157a6d..c916b70 100644
+--- a/src/components/dashboard/prompt-library.tsx
++++ b/src/components/dashboard/prompt-library.tsx
+@@ -53,7 +53,7 @@ function FilterChips({
+             onClick={() => onChange(option.value)}
+             className={`h-9 shrink-0 rounded-full px-4 text-xs font-bold transition ${
+               value === option.value
+-                ? "bg-[#7133bd] text-white"
++                ? "bg-[#ff7a1a] text-[#2a1400]"
+                 : "border border-[#e7e2eb] bg-white text-[#5b5065] hover:border-[#c9a8ef]"
+             }`}
+           >
+@@ -184,9 +184,9 @@ export function PromptLibrary({
+ 
+   return (
+     <div>
+-      <section className="relative overflow-hidden rounded-[26px] bg-[#24152f] p-5 text-white sm:p-8 lg:p-9">
++      <section className="relative overflow-hidden rounded-[26px] bg-[#170b24] p-5 text-white sm:p-8 lg:p-9">
+         <div
+-          className="absolute inset-0 bg-cover bg-[position:center_top] opacity-30"
++          className="absolute inset-0 bg-cover bg-center opacity-30"
+           style={
+             selectedNiche?.cover_image_url
+               ? { backgroundImage: `url("${selectedNiche.cover_image_url}")` }
+@@ -195,7 +195,7 @@ export function PromptLibrary({
+         />
+         <div className="absolute inset-0 bg-gradient-to-r from-[#1a0f25] via-[#1a0f25]/90 to-[#1a0f25]/45" />
+         <div className="relative z-10 max-w-2xl">
+-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-purple-100">
++          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-orange-100">
+             <Sparkles size={13} /> {favoritesOnly ? "SEUS FAVORITOS" : "BIBLIOTECA DE PROMPTS"}
+           </span>
+           <h1 className="mt-4 max-w-xl text-[28px] font-extrabold leading-tight tracking-[-0.035em] sm:text-[36px]">
+@@ -228,7 +228,7 @@ export function PromptLibrary({
+       <section ref={libraryTopRef} className="mt-7 scroll-mt-4">
+         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+           <div>
+-            <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#8a55d4]">
++            <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#e8660d]">
+               {favoritesOnly ? "Coleção pessoal" : selectedNiche?.name ?? "Todos os nichos"}
+             </p>
+             <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#21182d]">
+@@ -243,7 +243,7 @@ export function PromptLibrary({
+               <button
+                 type="button"
+                 onClick={() => setIsCreating(true)}
+-                className="flex h-10 items-center gap-2 rounded-xl bg-[#7133bd] px-4 text-xs font-bold text-white transition hover:bg-[#5e279e]"
++                className="flex h-10 items-center gap-2 rounded-xl bg-[#ff7a1a] px-4 text-xs font-bold text-[#2a1400] transition hover:bg-[#e8660d]"
+               >
+                 <Plus size={16} /> Novo card
+               </button>
+@@ -287,7 +287,7 @@ export function PromptLibrary({
+                 setActiveCategory(event.target.value);
+                 setCurrentPage(1);
+               }}
+-              className="mt-1.5 h-10 w-full max-w-xs rounded-xl border border-[#e7e2eb] bg-white px-3 text-xs font-medium normal-case tracking-normal text-[#30253b] outline-none focus:border-[#9c60e9]"
++              className="mt-1.5 h-10 w-full max-w-xs rounded-xl border border-[#e7e2eb] bg-white px-3 text-xs font-medium normal-case tracking-normal text-[#30253b] outline-none focus:border-[#ff7a1a]"
+             >
+               <option value="all">Todas as categorias</option>
+               {categories.map((category) => (
+@@ -313,20 +313,20 @@ export function PromptLibrary({
+                     prompts.find((prompt) => prompt.subniche_id === subniche.id)
+                       ?.image_url,
+                 )
+-                .filter(Boolean).slice(0, 3) as string[];
++                .filter(Boolean) as string[];
+               return (
+                 <button
+                   key={niche.id}
+                   type="button"
+                   onClick={() => chooseNiche(niche.id)}
+-                  className="group relative min-h-56 overflow-hidden rounded-3xl bg-[#24152f] text-left text-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
++                  className="group relative min-h-56 overflow-hidden rounded-3xl bg-[#170b24] text-left text-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                 >
+                   {collage.length > 0 ? (
+                     <span aria-hidden="true" className="absolute inset-0 flex">
+                       {collage.map((image, index) => (
+                         <span
+                           key={index}
+-                          className="h-full flex-1 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.03]"
++                          className="h-full flex-1 bg-cover bg-center transition duration-500 group-hover:scale-[1.03]"
+                           style={{
+                             backgroundImage: `url("${image}")`,
+                             borderLeft: index > 0 ? "2px solid rgba(255,255,255,.85)" : undefined,
+@@ -338,7 +338,7 @@ export function PromptLibrary({
+                     niche.cover_image_url && (
+                       <span
+                         aria-hidden="true"
+-                        className="absolute inset-0 bg-cover bg-[position:center_top]"
++                        className="absolute inset-0 bg-cover bg-center"
+                         style={{ backgroundImage: `url("${niche.cover_image_url}")` }}
+                       />
+                     )
+@@ -372,12 +372,12 @@ export function PromptLibrary({
+                     setActiveSubnicheId(subniche.id);
+                     setCurrentPage(1);
+                   }}
+-                  className="group relative min-h-48 overflow-hidden rounded-3xl bg-[#24152f] text-left text-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
++                  className="group relative min-h-48 overflow-hidden rounded-3xl bg-[#170b24] text-left text-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                 >
+                   {cover && (
+                     <span
+                       aria-hidden="true"
+-                      className="absolute inset-0 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.03]"
++                      className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-[1.03]"
+                       style={{ backgroundImage: `url("${cover}")` }}
+                     />
+                   )}
+@@ -474,7 +474,7 @@ export function PromptLibrary({
+                       onClick={() => goToPage(page)}
+                       className={`grid size-9 place-items-center rounded-lg text-xs font-bold transition ${
+                         page === displayPage
+-                          ? "bg-[#7133bd] text-white"
++                          ? "bg-[#ff7a1a] text-[#2a1400]"
+                           : "border border-[#e7e2eb] bg-white text-[#5b5065] hover:border-[#c9a8ef]"
+                       }`}
+                     >
+diff --git a/src/components/dashboard/user-editor.tsx b/src/components/dashboard/user-editor.tsx
+index fcb781e..e2f6eb3 100644
+--- a/src/components/dashboard/user-editor.tsx
++++ b/src/components/dashboard/user-editor.tsx
+@@ -34,7 +34,7 @@ export function UserEditor({ user, onClose, onSave }: UserEditorProps) {
+   }
+ 
+   const inputClass =
+-    "mt-1.5 h-11 w-full rounded-xl border border-[#e7e2eb] bg-white px-3.5 text-sm outline-none focus:border-[#9c60e9] focus:ring-4 focus:ring-purple-100";
++    "mt-1.5 h-11 w-full rounded-xl border border-[#e7e2eb] bg-white px-3.5 text-sm outline-none focus:border-[#ff7a1a] focus:ring-4 focus:ring-orange-100";
+ 
+   return (
+     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#150c20]/65 p-4 backdrop-blur-sm">
+@@ -46,7 +46,7 @@ export function UserEditor({ user, onClose, onSave }: UserEditorProps) {
+       >
+         <div className="mb-5 flex items-start justify-between">
+           <div>
+-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a55d4]">
++            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#e8660d]">
+               {user ? "Editar conta" : "Novo acesso"}
+             </p>
+             <h2 id="user-editor-title" className="mt-1 text-xl font-extrabold text-[#21182d]">
+@@ -118,7 +118,7 @@ export function UserEditor({ user, onClose, onSave }: UserEditorProps) {
+           <button
+             type="submit"
+             disabled={saving}
+-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7832cf] to-[#6322b4] text-sm font-bold text-white disabled:opacity-50"
++            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#ff7a1a] to-[#6322b4] text-sm font-bold text-white disabled:opacity-50"
+           >
+             {saving && <LoaderCircle size={16} className="animate-spin" />}
+             {saving ? "Salvando..." : user ? "Salvar alterações" : "Enviar convite"}
+diff --git a/src/components/upload/image-uploader.tsx b/src/components/upload/image-uploader.tsx
+index 36948fb..6eb3731 100644
+--- a/src/components/upload/image-uploader.tsx
++++ b/src/components/upload/image-uploader.tsx
+@@ -14,7 +14,7 @@ type ImageUploaderProps = {
+ };
+ 
+ const inputClass =
+-  "mt-1.5 h-11 w-full rounded-xl border border-[#e7e2eb] bg-white pl-10 text-sm text-[#30253b] outline-none focus:border-[#9c60e9] focus:ring-4 focus:ring-purple-100";
++  "mt-1.5 h-11 w-full rounded-xl border border-[#e7e2eb] bg-white pl-10 text-sm text-[#30253b] outline-none focus:border-[#ff7a1a] focus:ring-4 focus:ring-orange-100";
+ 
+ export function ImageUploader({
+   value,
+diff --git a/src/lib/dashboard/types.ts b/src/lib/dashboard/types.ts
+index 48367e4..81bcbb6 100644
+--- a/src/lib/dashboard/types.ts
++++ b/src/lib/dashboard/types.ts
+@@ -1,6 +1,6 @@
+ export type UserRole = "user" | "admin";
+ export type AccessStatus = "pending" | "approved" | "rejected";
+-export type PaymentStatus = "pending" | "paid" | "expired";
++export type PaymentStatus = "pending" | "paid";
+ 
+ export type Profile = {
+   id: string;
+@@ -54,9 +54,32 @@ export type NicheInput = Pick<Niche, "name" | "description" | "cover_image_url">
+ 
+ export type SubnicheInput = Pick<Subniche, "name" | "cover_image_url">;
+ 
++export type FeedCollection = {
++  id: string;
++  name: string;
++  description: string;
++  cover_image_url: string;
++  sort_order: number;
++  is_published: boolean;
++  created_by?: string | null;
++  created_at: string;
++};
++
++export type FeedCollectionPrompt = {
++  collection_id: string;
++  prompt_id: string;
++  sort_order: number;
++};
++
++export type FeedCollectionInput = Pick<
++  FeedCollection,
++  "name" | "description" | "cover_image_url" | "is_published"
++>;
++
+ export type DashboardSection =
+   | "home"
+   | "niches"
++  | "feed"
+   | "library"
+   | "favorites"
+   | "account"

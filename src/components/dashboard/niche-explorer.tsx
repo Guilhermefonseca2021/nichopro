@@ -35,7 +35,7 @@ export function NicheExplorer({
   return (
     <div>
       <div className="mb-6">
-        <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#8a55d4]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#e8660d]">
           Navegue por assunto
         </p>
         <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#21182d] sm:text-3xl">
@@ -59,7 +59,7 @@ export function NicheExplorer({
               className="overflow-hidden rounded-3xl border border-[#ece6f0] bg-white shadow-sm"
             >
               <div
-                className="relative flex min-h-40 items-end justify-between gap-4 bg-cover bg-[position:center_top] p-5 text-white sm:min-h-48 sm:p-7"
+                className="relative flex min-h-40 items-end justify-between gap-4 bg-cover bg-center p-5 text-white sm:min-h-48 sm:p-7"
                 style={{
                   backgroundImage: `linear-gradient(90deg,rgba(20,12,28,.9),rgba(20,12,28,.24)),url("${niche.cover_image_url}")`,
                 }}
@@ -105,7 +105,7 @@ export function NicheExplorer({
                         <div
                           role="img"
                           aria-label={subniche.name}
-                          className="h-36 bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-[1.02]"
+                          className="h-36 bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
                           style={{
                             backgroundImage: `linear-gradient(180deg,transparent 35%,rgba(22,12,30,.68)),url("${subniche.cover_image_url}")`,
                           }}
@@ -121,7 +121,7 @@ export function NicheExplorer({
                           </span>
                           <ArrowRight
                             size={16}
-                            className="shrink-0 text-[#8a55d4] transition-transform group-hover:translate-x-1"
+                            className="shrink-0 text-[#e8660d] transition-transform group-hover:translate-x-1"
                           />
                         </div>
                       </button>
@@ -130,7 +130,7 @@ export function NicheExplorer({
                           type="button"
                           onClick={() => setEditing({ niche, subniche })}
                           aria-label={`Editar ${subniche.name}`}
-                          className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-white/90 text-[#7133bd] shadow transition hover:bg-white"
+                          className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-white/90 text-[#ff7a1a] shadow transition hover:bg-white"
                         >
                           <Pencil size={14} />
                         </button>

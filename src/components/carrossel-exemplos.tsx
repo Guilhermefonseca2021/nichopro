@@ -61,7 +61,7 @@ export function CarrosselExemplos({ items }: { items: Item[] }) {
       <div className="flex w-max select-none gap-4 pr-4">
         {[...items, ...items].map((niche, index) => (
           <figure key={`${niche.name}-${index}`} className="w-52 shrink-0 overflow-hidden rounded-3xl border border-white/10 bg-white/5 sm:w-60">
-            <div role="img" aria-label={`Exemplo de design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-[position:center_top]" style={{ backgroundImage: `url("${niche.image}")` }} />
+            <div role="img" aria-label={`Exemplo de design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-center" style={{ backgroundImage: `url("${niche.image}")` }} />
             <figcaption className="p-3.5 text-sm font-bold">{niche.name}</figcaption>
           </figure>
         ))}
