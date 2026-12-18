@@ -1,0 +1,15 @@
+diff --git a/src/app/page.tsx b/src/app/page.tsx
+index 8947515..f43b525 100644
+--- a/src/app/page.tsx
++++ b/src/app/page.tsx
+@@ -195,8 +195,8 @@ export default function Home() {
+         <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+           {niches.map((niche) => (
+             <article key={niche.name} className="group relative overflow-hidden rounded-3xl border border-white/10">
+-              <div role="img" aria-label={`Design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-105" style={{ backgroundImage: `linear-gradient(180deg,transparent 55%,rgba(23,11,36,.75)),url("${niche.image}")` }} />
+-              <h3 className="absolute bottom-4 left-4 rounded-full bg-[#170b24]/75 px-3.5 py-1.5 text-sm font-extrabold backdrop-blur-md sm:text-base">{niche.name}</h3>
++              <div role="img" aria-label={`Design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-105" style={{ backgroundImage: `linear-gradient(180deg,transparent 45%,rgba(23,11,36,.55) 72%,rgba(23,11,36,.94)),url("${niche.image}")` }} />
++              <h3 className="absolute bottom-4 left-4 rounded-full bg-[#170b24]/90 px-3.5 py-1.5 text-sm font-extrabold backdrop-blur-md sm:text-base">{niche.name}</h3>
+             </article>
+           ))}
+         </div>

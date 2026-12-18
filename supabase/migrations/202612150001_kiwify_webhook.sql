@@ -3,7 +3,6 @@
 -- assinatura; kiwify_webhook_events guarda cada evento processado para
 -- idempotência (order_id + tipo do evento).
 
--- Primeiro, adicionar colunas se ainda não existirem
 alter table public.profiles
   add column if not exists access_until timestamptz,
   add column if not exists kiwify_subscription_id text,
@@ -12,10 +11,26 @@ alter table public.profiles
 create index if not exists profiles_kiwify_subscription_idx
   on public.profiles (kiwify_subscription_id);
 
--- Atualizar a função has_prompt_access para as três regras de autorização:
--- 1. Administrador tem acesso direto
--- 2. Usuário aprovado manualmente tem acesso
--- 3. Usuário com pagamento confirmado pela Kiwify tem acesso
+create table if not exists public.kiwify_webhook_events (
+  id uuid primary key default gen_random_uuid(),
+  event_key text not null unique,
+  order_id text,
+  event_type text not null,
+  status text not null default 'processing'
+    check (status in ('processing', 'processed', 'failed')),
+  created_at timestamptz not null default now(),
+  processed_at timestamptz
+);
+
+alter table public.kiwify_webhook_events enable row level security;
+
+-- Sem políticas para anon/authenticated: só o servidor (service_role)
+-- lê e escreve os eventos do webhook.
+revoke all on table public.kiwify_webhook_events from public, anon, authenticated;
+grant all on table public.kiwify_webhook_events to service_role;
+
+-- Acesso aos prompts passa a respeitar a data paga. access_until nulo
+-- mantém o comportamento atual (contas liberadas manualmente sem prazo).
 create or replace function public.has_prompt_access()
 returns boolean
 language sql
@@ -27,13 +42,9 @@ as $$
     select 1
     from public.profiles
     where id = (select auth.uid())
-    -- Regra 1: Administrador tem acesso direto e permanente
-    and (role != 'admin'
-      -- Regra 2: Usuário aprovado manualmente (sem depender de pagamento)
-      or access_status = 'approved'
-      -- Regra 3: Pagamento confirmado pela Kiwify (access_until válido ou payment_status pago)
-      or (access_until is not null and access_until > now())
-      or payment_status = 'paid'
-    )
+      and role = 'user'
+      and access_status = 'approved'
+      and payment_status = 'paid'
+      and (access_until is null or access_until > now())
   );
 $$;

@@ -195,8 +195,8 @@ export default function Home() {
         <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {niches.map((niche) => (
             <article key={niche.name} className="group relative overflow-hidden rounded-3xl border border-white/10">
-              <div role="img" aria-label={`Design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-105" style={{ backgroundImage: `linear-gradient(180deg,transparent 55%,rgba(23,11,36,.75)),url("${niche.image}")` }} />
-              <h3 className="absolute bottom-4 left-4 rounded-full bg-[#170b24]/75 px-3.5 py-1.5 text-sm font-extrabold backdrop-blur-md sm:text-base">{niche.name}</h3>
+              <div role="img" aria-label={`Design para ${niche.name}`} className="aspect-[4/5] bg-cover bg-[position:center_top] transition duration-500 group-hover:scale-105" style={{ backgroundImage: `linear-gradient(180deg,transparent 45%,rgba(23,11,36,.55) 72%,rgba(23,11,36,.94)),url("${niche.image}")` }} />
+              <h3 className="absolute bottom-4 left-4 rounded-full bg-[#170b24]/90 px-3.5 py-1.5 text-sm font-extrabold backdrop-blur-md sm:text-base">{niche.name}</h3>
             </article>
           ))}
         </div>
@@ -230,7 +230,7 @@ export default function Home() {
               <li>✓ Coleções de datas comemorativas</li>
               <li>✓ Cancele quando quiser</li>
             </ul>
-            <Link href="/assinar?plano=mensal" className="mt-8 flex justify-center rounded-2xl border border-white/20 px-6 py-3.5 font-extrabold transition hover:bg-white/10">Assinar o mensal</Link>
+            <a href="https://pay.kiwify.com.br/sN0Quqg" className="mt-8 flex justify-center rounded-2xl border border-white/20 px-6 py-3.5 font-extrabold transition hover:bg-white/10">Assinar o mensal</a>
           </article>
           <article className="relative rounded-3xl border border-[#ff7a1a]/50 bg-gradient-to-br from-[#ff7a1a]/15 to-white/[0.04] p-7">
             <span className="absolute -top-3 right-6 rounded-full bg-[#ff7a1a] px-3 py-1 text-xs font-extrabold text-[#2a1400]">Mais escolhido</span>
@@ -244,7 +244,7 @@ export default function Home() {
               <li>✓ Todas as coleções do ano: Natal, Carnaval, Dia das Mães…</li>
               <li>✓ Cancele quando quiser</li>
             </ul>
-            <Link href="/assinar?plano=anual" className="mt-8 flex justify-center rounded-2xl bg-[#ff7a1a] px-6 py-3.5 font-extrabold text-[#2a1400] shadow-lg shadow-[#ff7a1a]/25 transition hover:brightness-110">Assinar o anual</Link>
+            <a href="https://pay.kiwify.com.br/mGMpbCy" className="mt-8 flex justify-center rounded-2xl bg-[#ff7a1a] px-6 py-3.5 font-extrabold text-[#2a1400] shadow-lg shadow-[#ff7a1a]/25 transition hover:brightness-110">Assinar o anual</a>
           </article>
         </div>
         <p className="mt-6 text-center text-sm text-white/50">Pagamento no Pix ou cartão · Acesso liberado na hora · 7 dias de garantia</p>
