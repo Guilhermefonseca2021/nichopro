@@ -53,7 +53,7 @@ export function ImageUploader({
 
   return (
     <section className="space-y-2">
-      <label className="block text-xs font-semibold text-[#4c4356]">{label}</label>
+      <label className="block text-xs font-semibold text-[#4c4356]">{label} <span className="font-normal text-[#8a7f96]">(JPEG, PNG, WebP até 10 MB · GIF animado até 5 MB)</span></label>
       <div className="relative mt-1.5 block">
         <Upload
           size={17}
@@ -62,7 +62,7 @@ export function ImageUploader({
         <input
           ref={inputRef}
           type="file"
-          accept={accept ?? "image/*"}
+          accept={accept ?? "image/jpeg,image/png,image/webp,image/gif"}
           disabled={disabled || uploading}
           onChange={handleChange}
           className={inputClass}

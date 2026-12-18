@@ -631,6 +631,8 @@ export function DashboardScreen() {
         subniches={subniches}
         prompts={prompts}
         favorites={favorites}
+        isAdmin={role === "admin"}
+        onSave={savePrompt}
         onToggleFavorite={(promptId) => void toggleFavorite(promptId)}
       />
     );

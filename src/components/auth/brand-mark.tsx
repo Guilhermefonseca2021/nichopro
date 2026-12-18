@@ -1,4 +1,4 @@
-import { Layers3 } from "lucide-react";
+import { Logo } from "@/components/logo";
 import Link from "next/link";
 
 type BrandMarkProps = {
@@ -12,9 +12,7 @@ export function BrandMark({ light = false }: BrandMarkProps) {
       aria-label="NichoPro, início"
       className={`inline-flex w-fit items-center gap-3 ${light ? "text-white" : "text-[#21182d]"}`}
     >
-      <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-[#ffb27a] to-[#ff7a1a] text-[#2a1400] shadow-lg shadow-[#ff7a1a]/25">
-        <Layers3 size={24} strokeWidth={2.2} />
-      </span>
+      <Logo size={44} />
       <span>
         <span className="block text-[21px] font-extrabold leading-5 tracking-tight">
           Nicho<span className="text-[#ff7a1a]">Pro</span>

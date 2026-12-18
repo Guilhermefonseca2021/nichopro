@@ -8,22 +8,30 @@ import {
   Copy,
   Heart,
   Play,
+  Plus,
   Search,
   X,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import type { Niche, Prompt, Subniche } from "@/lib/dashboard/types";
+import { promptShowsIn, type Niche, type Prompt, type PromptInput, type Subniche } from "@/lib/dashboard/types";
+import { PromptEditor } from "@/components/dashboard/prompt-editor";
 
 type VideoLibraryProps = {
   niches: Niche[];
   subniches: Subniche[];
   prompts: Prompt[];
+  isAdmin?: boolean;
+  onSave?: (input: PromptInput, id?: string) => Promise<void>;
   favorites: string[];
   onToggleFavorite: (promptId: string) => void;
 };
 
+function isGif(url?: string | null): boolean {
+  return Boolean(url && /\.gif(\?|$)/i.test(url.trim()));
+}
+
 function hasVideo(prompt: Prompt): boolean {
-  return Boolean(prompt.video_url && prompt.video_url.trim());
+  return promptShowsIn(prompt, "videos");
 }
 
 function VideoPromptCard({
@@ -69,16 +77,21 @@ function VideoPromptCard({
         onMouseLeave={pause}
         onTouchStart={play}
       >
-        <video
-          ref={videoRef}
-          src={prompt.video_url ?? undefined}
-          poster={prompt.image_url || undefined}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+        {prompt.video_url?.trim() ? (
+          <video
+            ref={videoRef}
+            src={prompt.video_url}
+            poster={prompt.image_url || undefined}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={prompt.image_url} alt={prompt.title} className="absolute inset-0 h-full w-full object-cover" />
+        )}
         <button
           type="button"
           onClick={onOpen}
@@ -201,16 +214,21 @@ function VideoPromptDetail({
         </div>
 
         <div className="mx-auto aspect-[9/16] max-h-[60vh] overflow-hidden rounded-2xl bg-[#170b24]">
-          <video
-            src={prompt.video_url ?? undefined}
-            poster={prompt.image_url || undefined}
-            controls
-            autoPlay
-            muted
-            loop
-            playsInline
-            className="h-full w-full object-cover"
-          />
+          {prompt.video_url?.trim() ? (
+            <video
+              src={prompt.video_url}
+              poster={prompt.image_url || undefined}
+              controls
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={prompt.image_url} alt={prompt.title} className="h-full w-full object-cover" />
+          )}
         </div>
 
         <details className="mt-4 rounded-2xl border border-[#f0e2d2] bg-[#fffaf2] px-4">
@@ -244,6 +262,8 @@ export function VideoLibrary({
   subniches,
   prompts,
   favorites,
+  isAdmin,
+  onSave,
   onToggleFavorite,
 }: VideoLibraryProps) {
   const [selectedNicheId, setSelectedNicheId] = useState<string | null>(null);
@@ -252,6 +272,7 @@ export function VideoLibrary({
   );
   const [search, setSearch] = useState("");
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
 
   const videoPrompts = useMemo(() => prompts.filter(hasVideo), [prompts]);
   const countBySubniche = useMemo(() => {
@@ -301,6 +322,15 @@ export function VideoLibrary({
             Escolha o nicho, depois a especialidade, e veja o vídeo de
             resultado de cada prompt antes de copiar.
           </p>
+          {isAdmin && onSave && (
+            <button
+              type="button"
+              onClick={() => setIsCreating(true)}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#ff7a1a] px-4 py-2.5 text-xs font-black text-[#2a1400] transition hover:brightness-110"
+            >
+              <Plus size={15} /> Novo card de vídeo/GIF
+            </button>
+          )}
         </div>
       </section>
 
@@ -488,6 +518,15 @@ export function VideoLibrary({
           isFavorite={favorites.includes(selectedPrompt.id)}
           onClose={() => setSelectedPrompt(null)}
           onToggleFavorite={() => onToggleFavorite(selectedPrompt.id)}
+        />
+      )}
+      {isCreating && onSave && (
+        <PromptEditor
+          subniches={subniches}
+          prompt={null}
+          defaultDisplayIn="videos"
+          onClose={() => setIsCreating(false)}
+          onSave={onSave}
         />
       )}
     </div>

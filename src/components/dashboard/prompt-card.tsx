@@ -59,6 +59,11 @@ export function PromptCard({
           <span className="absolute left-3 top-3 rounded-full border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
             {prompt.category}
           </span>
+          {/\.gif(\?|$)/i.test(prompt.image_url) && (
+            <span className="absolute bottom-3 right-3 rounded-md bg-[#ff7a1a] px-1.5 py-0.5 text-[10px] font-black tracking-wide text-[#2a1400]">
+              GIF
+            </span>
+          )}
           <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 text-[11px] font-medium text-white/90">
             <Sparkles size={12} /> {subnicheName}
           </span>

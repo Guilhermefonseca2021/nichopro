@@ -11,7 +11,7 @@ import { useMemo, useRef, useState } from "react";
 import { PromptCard } from "@/components/dashboard/prompt-card";
 import { PromptDetail } from "@/components/dashboard/prompt-detail";
 import { PromptEditor } from "@/components/dashboard/prompt-editor";
-import type { Niche, Prompt, PromptInput, Subniche } from "@/lib/dashboard/types";
+import { promptShowsIn, type Niche, Prompt, PromptInput, Subniche } from "@/lib/dashboard/types";
 
 const pageSize = 25;
 
@@ -127,6 +127,7 @@ export function PromptLibrary({
         [prompt.title, prompt.description, prompt.prompt_text, subniche?.name, niche?.name]
           .some((value) => value?.toLocaleLowerCase("pt-BR").includes(term));
       return (
+        (favoritesOnly || promptShowsIn(prompt, "images")) &&
         matchesNiche &&
         matchesSubniche &&
         matchesCategory &&

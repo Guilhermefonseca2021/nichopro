@@ -44,6 +44,17 @@ export default function Home() {
         .np-marquee { animation: np-marquee 42s linear infinite; }
         .np-marquee:hover { animation-play-state: paused; }
         .np-float { animation: np-float 7s ease-in-out infinite; }
+        @keyframes np-glow-a { from { transform: translate(0,0) scale(1); opacity:.9; } to { transform: translate(180px,420px) scale(1.35); opacity:.45; } }
+        @keyframes np-glow-b { from { transform: translate(0,0) scale(1); opacity:.85; } to { transform: translate(-220px,520px) scale(1.25); opacity:.4; } }
+        @supports (animation-timeline: scroll()) {
+          .np-glow-a { animation: np-glow-a linear both; animation-timeline: scroll(root); animation-range: 0 1200px; }
+          .np-glow-b { animation: np-glow-b linear both; animation-timeline: scroll(root); animation-range: 0 1200px; }
+        }
+        @media (prefers-reduced-motion: reduce) { .np-glow-a,.np-glow-b,.np-float,.np-marquee { animation: none; } }
+        @keyframes np-reveal { from { opacity:0; transform: translateY(36px); } to { opacity:1; transform: translateY(0); } }
+        @supports (animation-timeline: view()) {
+          .np-reveal { animation: np-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+        }
       `}</style>
 
       <div className="bg-[#ff7a1a] px-4 py-2 text-center text-xs font-extrabold uppercase tracking-[0.12em] text-[#2a1400]">
@@ -65,8 +76,8 @@ export default function Home() {
       </header>
 
       <section className="relative">
-        <div aria-hidden className="pointer-events-none absolute -left-40 top-0 size-[480px] rounded-full bg-[#7832cf]/35 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -right-32 top-40 size-[420px] rounded-full bg-[#ff7a1a]/25 blur-3xl" />
+        <div aria-hidden className="np-glow-a pointer-events-none absolute -left-40 top-0 size-[480px] rounded-full bg-[#7832cf]/35 blur-3xl will-change-transform" />
+        <div aria-hidden className="np-glow-b pointer-events-none absolute -right-32 top-40 size-[420px] rounded-full bg-[#ff7a1a]/25 blur-3xl will-change-transform" />
         <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-2 lg:pb-24 lg:pt-20">
           <div>
             <span className="inline-flex rounded-full border border-[#ff7a1a]/40 bg-[#ff7a1a]/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#ffb27a]">
@@ -122,7 +133,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="exemplos" className="border-y border-white/10 bg-white/[0.03] py-12">
+      <section id="exemplos" className="np-reveal border-y border-white/10 bg-white/[0.03] py-12">
         <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
           <h2 className="text-3xl font-black tracking-tight">Designs que nascem de uma foto</h2>
           <p className="mt-2 max-w-2xl text-white/65">Cada arte abaixo saiu de um comando da biblioteca, usando só a foto do produto.</p>
@@ -174,7 +185,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="como-funciona" className="bg-[#fff7ea] text-[#24152f]">
+      <section id="como-funciona" className="np-reveal bg-[#fff7ea] text-[#24152f]">
         <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
           <h2 className="max-w-xl text-3xl font-black tracking-tight sm:text-4xl">Do celular para o anúncio em 3 passos</h2>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
@@ -189,7 +200,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="nichos" className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
+      <section id="nichos" className="np-reveal mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
         <h2 className="text-3xl font-black tracking-tight sm:text-4xl">Feito para o seu negócio</h2>
         <p className="mt-3 max-w-2xl text-white/65">Comandos escritos para a realidade de cada especialidade — não é prompt genérico traduzido.</p>
         <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
@@ -215,7 +226,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="planos" className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
+      <section id="planos" className="np-reveal mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
         <span className="inline-flex rounded-full border border-[#ff7a1a]/40 bg-[#ff7a1a]/10 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[#ffb27a]">Preço de lançamento</span>
         <h2 className="mt-5 max-w-2xl text-3xl font-black tracking-tight sm:text-4xl">Menos de R$ 1 por dia para anunciar como agência</h2>
         <p className="mt-3 max-w-2xl text-white/65">Acesso completo à biblioteca, com novos comandos toda semana. Cancele quando quiser.</p>
@@ -260,7 +271,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="duvidas" className="mx-auto w-full max-w-4xl px-5 py-16 sm:px-8">
+      <section id="duvidas" className="np-reveal mx-auto w-full max-w-4xl px-5 py-16 sm:px-8">
         <h2 className="text-3xl font-black tracking-tight">Perguntas frequentes</h2>
         <div className="mt-8 divide-y divide-white/10 rounded-3xl border border-white/10 bg-white/[0.03] px-6">
           {faqs.map((faq) => (
@@ -294,7 +305,7 @@ export default function Home() {
             <p className="mt-3 leading-7 text-white/65">{niches.map((n) => n.name).join(" · ")}</p>
           </div>
         </div>
-        <div className="border-t border-white/10 py-5 text-center text-xs text-white/45">NichoPro — Sua foto. Design nível agência.</div>
+        <div className="border-t border-white/10 py-5 text-center text-xs text-white/45">NichoPro — Sua foto. Design nível agência. · <Link href="/termos" className="hover:text-white">Termos e Condições</Link> · <Link href="/privacidade" className="hover:text-white">Política de Privacidade</Link></div>
       </footer>
       <ProvaSocial />
     </main>

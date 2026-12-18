@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BrandMark } from "@/components/auth/brand-mark";
@@ -97,7 +99,10 @@ export function AuthScreen() {
         </div>
 
         <p className="relative z-10 mt-10 text-center text-[11px] text-white/45 lg:absolute lg:bottom-8">
-          Sua foto. Design nível agência.
+          Ao continuar, você concorda com os{" "}
+          <Link href="/termos" className="underline hover:text-white">Termos e Condições</Link>{" "}
+          e a{" "}
+          <Link href="/privacidade" className="underline hover:text-white">Política de Privacidade</Link>.
         </p>
       </section>
     </main>

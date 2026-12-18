@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080">
+  <rect width="1080" height="1080" fill="#1a0f16"/>
+  <rect x="42" y="42" width="996" height="996" rx="72" fill="none" stroke="#6e2b33" stroke-width="3"/>
+  <path fill="#fff3d6" d="M368 672V240h118l222 432h-118L420 348v324z" transform="translate(0,0)"/>
+  <path fill="#fff3d6" d="M622 672V240h92v432z"/>
+  <circle cx="792" cy="288" r="36" fill="#ff5a26"/>
+  <rect x="390" y="760" width="300" height="112" rx="56" fill="#ff5a26"/>
+  <text x="540" y="842" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="800" fill="#ffffff" text-anchor="middle" letter-spacing="2">PRO</text>
+</svg>

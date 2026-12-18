@@ -8,6 +8,7 @@ import type { Prompt, PromptInput, Subniche } from "@/lib/dashboard/types";
 type PromptEditorProps = {
   subniches: Subniche[];
   prompt: Prompt | null;
+  defaultDisplayIn?: PromptInput["display_in"];
   onClose: () => void;
   onSave: (input: PromptInput, id?: string) => Promise<void>;
 };
@@ -21,9 +22,10 @@ const emptyForm: PromptInput = {
   prompt_text: "",
   category: "Todos",
   is_published: true,
+  display_in: "auto",
 };
 
-export function PromptEditor({ subniches, prompt, onClose, onSave }: PromptEditorProps) {
+export function PromptEditor({ subniches, prompt, defaultDisplayIn, onClose, onSave }: PromptEditorProps) {
   const [form, setForm] = useState<PromptInput>(() =>
     prompt
       ? {
@@ -35,8 +37,9 @@ export function PromptEditor({ subniches, prompt, onClose, onSave }: PromptEdito
           prompt_text: prompt.prompt_text,
           category: prompt.category,
           is_published: prompt.is_published,
+          display_in: prompt.display_in ?? "auto",
         }
-      : { ...emptyForm, subniche_id: subniches[0]?.id ?? "" },
+      : { ...emptyForm, subniche_id: subniches[0]?.id ?? "", display_in: defaultDisplayIn ?? "auto" },
   );
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -149,6 +152,20 @@ export function PromptEditor({ subniches, prompt, onClose, onSave }: PromptEdito
               placeholder="https://..."
               className={inputClass}
             />
+          </label>
+
+          <label className="block text-xs font-semibold text-[#4c4356]">
+            Onde este card aparece
+            <select
+              value={form.display_in ?? "auto"}
+              onChange={(event) => update("display_in", event.target.value as PromptInput["display_in"])}
+              className={inputClass}
+            >
+              <option value="auto">Automático (imagem → biblioteca, GIF/vídeo → aba Vídeos)</option>
+              <option value="images">Somente biblioteca de imagens</option>
+              <option value="videos">Somente aba Vídeos</option>
+              <option value="both">Nas duas (biblioteca e Vídeos)</option>
+            </select>
           </label>
 
           <label className="block text-xs font-semibold text-[#4c4356]">

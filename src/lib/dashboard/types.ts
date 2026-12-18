@@ -43,6 +43,7 @@ export type Prompt = {
   description: string;
   image_url: string;
   video_url?: string | null;
+  display_in?: "auto" | "images" | "videos" | "both";
   prompt_text: string;
   category: string;
   is_published: boolean;
@@ -89,3 +90,12 @@ export type DashboardSection =
   | "favorites"
   | "account"
   | "users";
+
+export function promptShowsIn(prompt: Prompt, area: "images" | "videos"): boolean {
+  const display = prompt.display_in ?? "auto";
+  if (display === "both") return true;
+  if (display === "images") return area === "images";
+  if (display === "videos") return area === "videos";
+  const isAnimated = Boolean(prompt.video_url?.trim()) || /\.gif(\?|$)/i.test(prompt.image_url);
+  return isAnimated ? area === "videos" : area === "images";
+}

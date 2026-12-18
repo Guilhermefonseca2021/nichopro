@@ -79,7 +79,7 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
           if (signInError || !signInData.user) {
             changeMode("login");
             setMessage(
-              "Conta criada! Entre com seu e-mail e senha para acessar.",
+              "Conta criada! Ela está aguardando aprovação, pode levar alguns minutos. Assim que for liberada, entre com seu e-mail e senha.",
             );
           } else {
             onAuthenticated(toAuthUser(signInData.user));
@@ -92,7 +92,14 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
         });
 
         if (error) {
-          setMessage("E-mail ou senha inválidos. Confira seus dados e tente novamente.");
+          const code = (error as { code?: string }).code ?? "";
+          if (code === "email_not_confirmed" || /confirm/i.test(error.message)) {
+            setMessage(
+              "Sua conta foi criada e está aguardando aprovação, pode levar alguns minutos. Tente entrar novamente em instantes.",
+            );
+          } else {
+            setMessage("E-mail ou senha inválidos. Confira seus dados e tente novamente.");
+          }
         } else if (data.user) {
           onAuthenticated(toAuthUser(data.user));
         }
