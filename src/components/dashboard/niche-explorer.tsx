@@ -86,7 +86,7 @@ export function NicheExplorer({
                 )}
               </div>
 
-              <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+              <div className="np-stagger grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
                 {nicheSubniches.map((subniche) => {
                   const count = prompts.filter(
                     (prompt) => prompt.subniche_id === subniche.id,

@@ -689,7 +689,7 @@ export function DashboardScreen() {
           {favoritesError}
         </p>
       )}
-      {content}
+      <div key={section} className="np-emerge">{content}</div>
       <ConfirmationModal
         isOpen={Boolean(promptToDelete)}
         title="Excluir card?"

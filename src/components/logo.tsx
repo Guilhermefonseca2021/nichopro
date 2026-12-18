@@ -1,8 +1,8 @@
 export function Logo({ size = 44 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 1080 1080" role="img" aria-label="NichoPro" className="shrink-0 rounded-[22%]">
-      <rect width="1080" height="1080" fill="#1a0f16" />
-      <rect x="42" y="42" width="996" height="996" rx="72" fill="none" stroke="#6e2b33" strokeWidth="3" />
+    <svg width={size} height={size} viewBox="0 0 1080 1080" role="img" aria-label="NichoPro" className="shrink-0 rounded-full">
+      <circle cx="540" cy="540" r="540" fill="#1a0f16" />
+      <circle cx="540" cy="540" r="498" fill="none" stroke="#6e2b33" strokeWidth="3" />
       <path fill="#fff3d6" d="M368 672V240h118l222 432H590L420 348v324z" />
       <path fill="#fff3d6" d="M622 672V240h92v432z" />
       <circle cx="792" cy="288" r="36" fill="#ff5a26" />

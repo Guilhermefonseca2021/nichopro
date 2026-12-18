@@ -13,7 +13,7 @@ import { PromptDetail } from "@/components/dashboard/prompt-detail";
 import { PromptEditor } from "@/components/dashboard/prompt-editor";
 import { promptShowsIn, type Niche, Prompt, PromptInput, Subniche } from "@/lib/dashboard/types";
 
-const pageSize = 25;
+const pageSize = 24;
 
 type PromptLibraryProps = {
   niches: Niche[];
@@ -302,7 +302,7 @@ export function PromptLibrary({
         </div>
 
         {showNicheHome ? (
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="np-stagger mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {niches.map((niche) => {
               const specialties = subniches.filter(
                 (subniche) => subniche.niche_id === niche.id,
@@ -359,7 +359,7 @@ export function PromptLibrary({
             })}
           </div>
         ) : showSpecialtyHome ? (
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="np-stagger mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {visibleSubniches.map((subniche) => {
               const specialtyPrompts = prompts.filter(
                 (prompt) => prompt.subniche_id === subniche.id,
@@ -394,7 +394,7 @@ export function PromptLibrary({
             })}
           </div>
         ) : pagePrompts.length > 0 ? (
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="np-stagger mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {pagePrompts.map((prompt) => {
               const subniche = subniches.find((item) => item.id === prompt.subniche_id);
               return (

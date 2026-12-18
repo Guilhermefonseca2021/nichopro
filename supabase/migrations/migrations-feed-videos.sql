@@ -83,3 +83,8 @@ alter table public.prompts
 
 comment on column public.prompts.video_url is
   'URL do vídeo de resultado do prompt (amostra da seção Vídeos); null = prompt só de imagem.';
+
+
+alter table public.prompts
+  add column if not exists display_in text not null default 'auto'
+  check (display_in in ('auto', 'images', 'videos', 'both'));

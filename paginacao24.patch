@@ -1,0 +1,217 @@
+diff --git a/src/components/dashboard/feed-collections.tsx b/src/components/dashboard/feed-collections.tsx
+index 6fbecd2..5944f7b 100644
+--- a/src/components/dashboard/feed-collections.tsx
++++ b/src/components/dashboard/feed-collections.tsx
+@@ -12,6 +12,7 @@ import {
+ } from "lucide-react";
+ import { useMemo, useState, type FormEvent } from "react";
+ import { PromptCard } from "@/components/dashboard/prompt-card";
++import { CARDS_PAGE_SIZE, Pagination } from "@/components/dashboard/pagination";
+ import { PromptDetail } from "@/components/dashboard/prompt-detail";
+ import type {
+   FeedCollection,
+@@ -60,6 +61,7 @@ export function FeedCollections({
+   const [openCollectionId, setOpenCollectionId] = useState<string | null>(null);
+   const [editing, setEditing] = useState<FeedCollection | "new" | null>(null);
+   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
++  const [feedPage, setFeedPage] = useState(1);
+ 
+   const promptById = useMemo(
+     () => new Map(prompts.map((prompt) => [prompt.id, prompt])),
+@@ -156,7 +158,7 @@ export function FeedCollections({
+               )}
+             </section>
+           ) : (
+-            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
++            <div className="np-stagger mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+               {collections.map((collection) => {
+                 const collectionItems = promptsOf(collection.id);
+                 const previewImages = [
+@@ -176,7 +178,7 @@ export function FeedCollections({
+                       aria-label={`Abrir coleção ${collection.name}`}
+                       className="block w-full text-left"
+                     >
+-                      <span className="grid grid-cols-3 gap-0.5 bg-[#170b24]">
++                      <span className="np-stagger grid grid-cols-3 gap-0.5 bg-[#170b24]">
+                         {previewImages.length > 0 ? (
+                           previewImages.map((imageUrl, index) => (
+                             <span
+@@ -327,7 +329,7 @@ export function FeedCollections({
+                     </p>
+                   </div>
+                 </div>
+-                <div className="grid grid-cols-3 gap-0.5">
++                <div className="np-stagger grid grid-cols-3 gap-0.5">
+                   {promptsOf(openCollection.id).map((prompt) => (
+                     <button
+                       key={prompt.id}
+@@ -350,8 +352,8 @@ export function FeedCollections({
+                 Copie cada prompt na ordem da grade para montar o feed
+                 harmonizado.
+               </p>
+-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+-                {promptsOf(openCollection.id).map((prompt) => (
++              <div className="np-stagger mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
++                {promptsOf(openCollection.id).slice((Math.min(feedPage, Math.max(1, Math.ceil(promptsOf(openCollection.id).length / CARDS_PAGE_SIZE))) - 1) * CARDS_PAGE_SIZE, Math.min(feedPage, Math.max(1, Math.ceil(promptsOf(openCollection.id).length / CARDS_PAGE_SIZE))) * CARDS_PAGE_SIZE).map((prompt) => (
+                   <PromptCard
+                     key={prompt.id}
+                     prompt={prompt}
+@@ -364,6 +366,7 @@ export function FeedCollections({
+                   />
+                 ))}
+               </div>
++              <Pagination page={Math.min(feedPage, Math.max(1, Math.ceil(promptsOf(openCollection.id).length / CARDS_PAGE_SIZE)))} pageCount={Math.ceil(promptsOf(openCollection.id).length / CARDS_PAGE_SIZE)} onPage={setFeedPage} />
+             </>
+           )}
+         </div>
+diff --git a/src/components/dashboard/pagination.tsx b/src/components/dashboard/pagination.tsx
+new file mode 100644
+index 0000000..5f84d4e
+--- /dev/null
++++ b/src/components/dashboard/pagination.tsx
+@@ -0,0 +1,48 @@
++"use client";
++
++import { ChevronLeft, ChevronRight } from "lucide-react";
++
++export const CARDS_PAGE_SIZE = 24;
++
++export function Pagination({
++  page,
++  pageCount,
++  onPage,
++}: {
++  page: number;
++  pageCount: number;
++  onPage: (page: number) => void;
++}) {
++  if (pageCount <= 1) return null;
++  const pages: (number | "…")[] = [];
++  for (let p = 1; p <= pageCount; p += 1) {
++    if (p === 1 || p === pageCount || Math.abs(p - page) <= 1) {
++      if (pages.length && p - (pages[pages.length - 1] as number) > 1) pages.push("…");
++      pages.push(p);
++    }
++  }
++  return (
++    <nav aria-label="Paginação" className="mt-6 flex items-center justify-center gap-3">
++      <button type="button" disabled={page === 1} onClick={() => onPage(page - 1)}
++        className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#e7e2eb] bg-white px-3 text-xs font-semibold text-[#5b5065] disabled:opacity-40">
++        <ChevronLeft size={15} /> Anterior
++      </button>
++      <div className="flex items-center gap-1.5" aria-live="polite">
++        {pages.map((p, i) =>
++          p === "…" ? (
++            <span key={`gap-${i}`} className="px-1 text-xs text-[#81788a]">…</span>
++          ) : (
++            <button key={p} type="button" aria-current={p === page ? "page" : undefined} onClick={() => onPage(p)}
++              className={`grid size-9 place-items-center rounded-lg text-xs font-bold transition ${p === page ? "bg-[#ff7a1a] text-[#2a1400]" : "border border-[#e7e2eb] bg-white text-[#5b5065] hover:border-[#ffb27a]"}`}>
++              {p}
++            </button>
++          ),
++        )}
++      </div>
++      <button type="button" disabled={page === pageCount} onClick={() => onPage(page + 1)}
++        className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#e7e2eb] bg-white px-3 text-xs font-semibold text-[#5b5065] disabled:opacity-40">
++        Próxima <ChevronRight size={15} />
++      </button>
++    </nav>
++  );
++}
+diff --git a/src/components/dashboard/prompt-library.tsx b/src/components/dashboard/prompt-library.tsx
+index 7c61f19..41c60de 100644
+--- a/src/components/dashboard/prompt-library.tsx
++++ b/src/components/dashboard/prompt-library.tsx
+@@ -13,7 +13,7 @@ import { PromptDetail } from "@/components/dashboard/prompt-detail";
+ import { PromptEditor } from "@/components/dashboard/prompt-editor";
+ import { promptShowsIn, type Niche, Prompt, PromptInput, Subniche } from "@/lib/dashboard/types";
+ 
+-const pageSize = 25;
++const pageSize = 24;
+ 
+ type PromptLibraryProps = {
+   niches: Niche[];
+@@ -302,7 +302,7 @@ export function PromptLibrary({
+         </div>
+ 
+         {showNicheHome ? (
+-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
++          <div className="np-stagger mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+             {niches.map((niche) => {
+               const specialties = subniches.filter(
+                 (subniche) => subniche.niche_id === niche.id,
+@@ -359,7 +359,7 @@ export function PromptLibrary({
+             })}
+           </div>
+         ) : showSpecialtyHome ? (
+-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
++          <div className="np-stagger mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+             {visibleSubniches.map((subniche) => {
+               const specialtyPrompts = prompts.filter(
+                 (prompt) => prompt.subniche_id === subniche.id,
+@@ -394,7 +394,7 @@ export function PromptLibrary({
+             })}
+           </div>
+         ) : pagePrompts.length > 0 ? (
+-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
++          <div className="np-stagger mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+             {pagePrompts.map((prompt) => {
+               const subniche = subniches.find((item) => item.id === prompt.subniche_id);
+               return (
+diff --git a/src/components/dashboard/video-library.tsx b/src/components/dashboard/video-library.tsx
+index fab1130..a466a3e 100644
+--- a/src/components/dashboard/video-library.tsx
++++ b/src/components/dashboard/video-library.tsx
+@@ -15,6 +15,7 @@ import {
+ import { useMemo, useRef, useState } from "react";
+ import { promptShowsIn, type Niche, type Prompt, type PromptInput, type Subniche } from "@/lib/dashboard/types";
+ import { PromptEditor } from "@/components/dashboard/prompt-editor";
++import { CARDS_PAGE_SIZE, Pagination } from "@/components/dashboard/pagination";
+ 
+ type VideoLibraryProps = {
+   niches: Niche[];
+@@ -273,6 +274,7 @@ export function VideoLibrary({
+   const [search, setSearch] = useState("");
+   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
+   const [isCreating, setIsCreating] = useState(false);
++  const [page, setPage] = useState(1);
+ 
+   const videoPrompts = useMemo(() => prompts.filter(hasVideo), [prompts]);
+   const countBySubniche = useMemo(() => {
+@@ -355,7 +357,7 @@ export function VideoLibrary({
+           <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#21182d]">
+             Comece por um nicho
+           </h2>
+-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
++          <div className="np-stagger mt-4 grid gap-4 sm:grid-cols-2">
+             {niches.map((niche) => {
+               const subs = subniches.filter(
+                 (subniche) => subniche.niche_id === niche.id,
+@@ -422,7 +424,7 @@ export function VideoLibrary({
+           <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#21182d]">
+             Escolha a especialidade
+           </h2>
+-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
++          <div className="np-stagger mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+             {nicheSubniches.map((subniche) => {
+               const count = countBySubniche.get(subniche.id) ?? 0;
+               return (
+@@ -496,8 +498,8 @@ export function VideoLibrary({
+                 : "Ainda não há vídeos nesta especialidade. Novos prompts de vídeo entram toda semana."}
+             </p>
+           ) : (
+-            <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+-              {visiblePrompts.map((prompt) => (
++            <div className="np-stagger mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
++              {visiblePrompts.slice((Math.min(page, Math.max(1, Math.ceil(visiblePrompts.length / CARDS_PAGE_SIZE))) - 1) * CARDS_PAGE_SIZE, Math.min(page, Math.max(1, Math.ceil(visiblePrompts.length / CARDS_PAGE_SIZE))) * CARDS_PAGE_SIZE).map((prompt) => (
+                 <VideoPromptCard
+                   key={prompt.id}
+                   prompt={prompt}
+@@ -508,6 +510,7 @@ export function VideoLibrary({
+               ))}
+             </div>
+           )}
++          <Pagination page={Math.min(page, Math.max(1, Math.ceil(visiblePrompts.length / CARDS_PAGE_SIZE)))} pageCount={Math.ceil(visiblePrompts.length / CARDS_PAGE_SIZE)} onPage={setPage} />
+         </>
+       )}
+ 

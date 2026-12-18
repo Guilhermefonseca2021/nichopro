@@ -15,6 +15,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { promptShowsIn, type Niche, type Prompt, type PromptInput, type Subniche } from "@/lib/dashboard/types";
 import { PromptEditor } from "@/components/dashboard/prompt-editor";
+import { CARDS_PAGE_SIZE, Pagination } from "@/components/dashboard/pagination";
 
 type VideoLibraryProps = {
   niches: Niche[];
@@ -273,6 +274,7 @@ export function VideoLibrary({
   const [search, setSearch] = useState("");
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [page, setPage] = useState(1);
 
   const videoPrompts = useMemo(() => prompts.filter(hasVideo), [prompts]);
   const countBySubniche = useMemo(() => {
@@ -355,7 +357,7 @@ export function VideoLibrary({
           <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#21182d]">
             Comece por um nicho
           </h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="np-stagger mt-4 grid gap-4 sm:grid-cols-2">
             {niches.map((niche) => {
               const subs = subniches.filter(
                 (subniche) => subniche.niche_id === niche.id,
@@ -422,7 +424,7 @@ export function VideoLibrary({
           <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#21182d]">
             Escolha a especialidade
           </h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="np-stagger mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {nicheSubniches.map((subniche) => {
               const count = countBySubniche.get(subniche.id) ?? 0;
               return (
@@ -496,8 +498,8 @@ export function VideoLibrary({
                 : "Ainda não há vídeos nesta especialidade. Novos prompts de vídeo entram toda semana."}
             </p>
           ) : (
-            <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-              {visiblePrompts.map((prompt) => (
+            <div className="np-stagger mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+              {visiblePrompts.slice((Math.min(page, Math.max(1, Math.ceil(visiblePrompts.length / CARDS_PAGE_SIZE))) - 1) * CARDS_PAGE_SIZE, Math.min(page, Math.max(1, Math.ceil(visiblePrompts.length / CARDS_PAGE_SIZE))) * CARDS_PAGE_SIZE).map((prompt) => (
                 <VideoPromptCard
                   key={prompt.id}
                   prompt={prompt}
@@ -508,6 +510,7 @@ export function VideoLibrary({
               ))}
             </div>
           )}
+          <Pagination page={Math.min(page, Math.max(1, Math.ceil(visiblePrompts.length / CARDS_PAGE_SIZE)))} pageCount={Math.ceil(visiblePrompts.length / CARDS_PAGE_SIZE)} onPage={setPage} />
         </>
       )}
 

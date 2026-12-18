@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { PromptCard } from "@/components/dashboard/prompt-card";
+import { CARDS_PAGE_SIZE, Pagination } from "@/components/dashboard/pagination";
 import { PromptDetail } from "@/components/dashboard/prompt-detail";
 import type {
   FeedCollection,
@@ -60,6 +61,7 @@ export function FeedCollections({
   const [openCollectionId, setOpenCollectionId] = useState<string | null>(null);
   const [editing, setEditing] = useState<FeedCollection | "new" | null>(null);
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
+  const [feedPage, setFeedPage] = useState(1);
 
   const promptById = useMemo(
     () => new Map(prompts.map((prompt) => [prompt.id, prompt])),
@@ -156,7 +158,7 @@ export function FeedCollections({
               )}
             </section>
           ) : (
-            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="np-stagger mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {collections.map((collection) => {
                 const collectionItems = promptsOf(collection.id);
                 const previewImages = [
@@ -176,7 +178,7 @@ export function FeedCollections({
                       aria-label={`Abrir coleção ${collection.name}`}
                       className="block w-full text-left"
                     >
-                      <span className="grid grid-cols-3 gap-0.5 bg-[#170b24]">
+                      <span className="np-stagger grid grid-cols-3 gap-0.5 bg-[#170b24]">
                         {previewImages.length > 0 ? (
                           previewImages.map((imageUrl, index) => (
                             <span
@@ -327,7 +329,7 @@ export function FeedCollections({
                     </p>
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-0.5">
+                <div className="np-stagger grid grid-cols-3 gap-0.5">
                   {promptsOf(openCollection.id).map((prompt) => (
                     <button
                       key={prompt.id}
@@ -350,8 +352,8 @@ export function FeedCollections({
                 Copie cada prompt na ordem da grade para montar o feed
                 harmonizado.
               </p>
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                {promptsOf(openCollection.id).map((prompt) => (
+              <div className="np-stagger mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                {promptsOf(openCollection.id).slice((Math.min(feedPage, Math.max(1, Math.ceil(promptsOf(openCollection.id).length / CARDS_PAGE_SIZE))) - 1) * CARDS_PAGE_SIZE, Math.min(feedPage, Math.max(1, Math.ceil(promptsOf(openCollection.id).length / CARDS_PAGE_SIZE))) * CARDS_PAGE_SIZE).map((prompt) => (
                   <PromptCard
                     key={prompt.id}
                     prompt={prompt}
@@ -364,6 +366,7 @@ export function FeedCollections({
                   />
                 ))}
               </div>
+              <Pagination page={Math.min(feedPage, Math.max(1, Math.ceil(promptsOf(openCollection.id).length / CARDS_PAGE_SIZE)))} pageCount={Math.ceil(promptsOf(openCollection.id).length / CARDS_PAGE_SIZE)} onPage={setFeedPage} />
             </>
           )}
         </div>
