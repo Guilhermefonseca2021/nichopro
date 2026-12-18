@@ -1,0 +1,95 @@
+diff --git a/src/components/dashboard/dashboard-screen.tsx b/src/components/dashboard/dashboard-screen.tsx
+index ab98c17..cca4e5f 100644
+--- a/src/components/dashboard/dashboard-screen.tsx
++++ b/src/components/dashboard/dashboard-screen.tsx
+@@ -109,11 +109,13 @@ export function DashboardScreen() {
+   // 1. Administrador: acesso direto e permanente (não depende de pagamento)
+   // 2. Aprovado manualmente: acesso liberado sem precisar de pagamento
+   // 3. Pagamento confirmado pela Kiwify: acesso automático
+-  const isAdmin = profile?.role === 'admin';
+-  const isManuallyApproved = profile?.access_status === 'approved';
++  const isAdmin = currentProfile.role === 'admin';
++  const isManuallyApproved = currentProfile.access_status === 'approved';
+   const hasConfirmedKiwifyPayment =
+-    Boolean(profile?.access_until) && new Date(profile!.access_until!).getTime() > Date.now();
+-  
++    "access_until" in currentProfile &&
++    currentProfile.access_until !== null &&
++    new Date(currentProfile.access_until).getTime() > Date.now();
++
+   const hasValidAccess = isAdmin || isManuallyApproved || hasConfirmedKiwifyPayment;
+ 
+     if (!hasValidAccess) {
+diff --git a/src/components/dashboard/dashboard-shell.tsx b/src/components/dashboard/dashboard-shell.tsx
+index 78d152c..2272214 100644
+--- a/src/components/dashboard/dashboard-shell.tsx
++++ b/src/components/dashboard/dashboard-shell.tsx
+@@ -66,8 +66,8 @@ export function DashboardShell({
+   }
+ 
+   return (
+-    <div className="min-h-screen bg-[#f7f5fa] lg:flex">
+-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-[#1a1025] text-white lg:flex">
++    <div className="min-h-screen bg-[#fffaf2] lg:flex">
++      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-[#170b24] text-white lg:flex">
+         <div className="flex h-[78px] items-center gap-3 border-b border-white/10 px-6">
+           <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#a66aff] to-[#6722c7]">
+             <Layers3 size={22} />
+@@ -84,7 +84,7 @@ export function DashboardShell({
+               key={name}
+               type="button"
+               onClick={() => navigate(action)}
+-              className={`flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition ${section === action ? "bg-gradient-to-r from-[#7832cf] to-[#5720a1] font-semibold text-white" : "text-white/70 hover:bg-white/10 hover:text-white"}`}
++              className={`flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition ${section === action ? "bg-[#ff7a1a] font-bold text-[#2a1400]" : "text-white/70 hover:bg-white/10 hover:text-white"}`}
+             >
+               <Icon size={18} />
+               {name}
+@@ -94,7 +94,7 @@ export function DashboardShell({
+             <button
+               type="button"
+               onClick={() => navigate("users")}
+-              className={`flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition ${section === "users" ? "bg-gradient-to-r from-[#7832cf] to-[#5720a1] font-semibold text-white" : "text-white/70 hover:bg-white/10 hover:text-white"}`}
++              className={`flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition ${section === "users" ? "bg-[#ff7a1a] font-bold text-[#2a1400]" : "text-white/70 hover:bg-white/10 hover:text-white"}`}
+             >
+               <Users size={18} />
+               Administração
+@@ -112,7 +112,7 @@ export function DashboardShell({
+         </div>
+ 
+         <div className="flex items-center gap-3 border-t border-white/10 px-4 py-4">
+-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#8d4ed1] text-sm font-bold">
++          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#ff7a1a] text-sm font-bold">
+             {user.name.charAt(0).toUpperCase()}
+           </span>
+           <span className="min-w-0 flex-1">
+@@ -138,7 +138,7 @@ export function DashboardShell({
+             type="button"
+             aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+             onClick={() => setMenuOpen(!menuOpen)}
+-            className="rounded-xl p-2 text-[#4c4057] hover:bg-[#f1edf5] lg:hidden"
++            className="rounded-xl p-2 text-[#4c4057] hover:bg-[#fff7ea] lg:hidden"
+           >
+             {menuOpen ? <X size={20} /> : <Menu size={20} />}
+           </button>
+@@ -156,7 +156,7 @@ export function DashboardShell({
+         </header>
+ 
+         {menuOpen && (
+-          <div className="fixed inset-0 top-[68px] z-30 bg-[#1a1025] px-4 py-5 text-white lg:hidden">
++          <div className="fixed inset-0 top-[68px] z-30 bg-[#170b24] px-4 py-5 text-white lg:hidden">
+             <nav className="space-y-2">
+               {userNavigation.map(({ name, icon: Icon, action }) => (
+                 <button
+diff --git a/src/components/dashboard/home-overview.tsx b/src/components/dashboard/home-overview.tsx
+index 7450db0..bafc9a7 100644
+--- a/src/components/dashboard/home-overview.tsx
++++ b/src/components/dashboard/home-overview.tsx
+@@ -76,7 +76,7 @@ export function HomeOverview({
+                   className="group relative block h-36 w-full overflow-hidden text-left text-white"
+                   style={{
+                     backgroundImage: `linear-gradient(90deg,rgba(18,12,25,.86),rgba(18,12,25,.2)),url("${niche.cover_image_url}")`,
+-                    backgroundPosition: "center",
++                    backgroundPosition: "center top",
+                     backgroundSize: "cover",
+                   }}
+                 >
