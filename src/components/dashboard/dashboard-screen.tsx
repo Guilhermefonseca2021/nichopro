@@ -10,6 +10,7 @@ import { FeedCollections } from "@/components/dashboard/feed-collections";
 import { HomeOverview } from "@/components/dashboard/home-overview";
 import { NicheExplorer } from "@/components/dashboard/niche-explorer";
 import { PromptLibrary } from "@/components/dashboard/prompt-library";
+import { VideoLibrary } from "@/components/dashboard/video-library";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type {
@@ -621,6 +622,16 @@ export function DashboardScreen() {
         onSaveCollection={saveFeedCollection}
         onDeleteCollection={deleteFeedCollection}
         onSaveCollectionPrompts={saveFeedCollectionPrompts}
+      />
+    );
+  } else if (section === "videos") {
+    content = (
+      <VideoLibrary
+        niches={niches}
+        subniches={subniches}
+        prompts={prompts}
+        favorites={favorites}
+        onToggleFavorite={(promptId) => void toggleFavorite(promptId)}
       />
     );
   } else if (section === "favorites" && favoritesError) {

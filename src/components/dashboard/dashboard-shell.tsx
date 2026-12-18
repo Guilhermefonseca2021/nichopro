@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  Clapperboard,
   Grid2X2,
   Heart,
   Home,
   Layers3,
+  LayoutGrid,
   LogOut,
   Menu,
   Search,
@@ -28,6 +30,8 @@ type DashboardShellProps = {
 const userNavigation = [
   { name: "Início", icon: Home, action: "home" as const },
   { name: "Nichos", icon: Grid2X2, action: "niches" as const },
+  { name: "Feed", icon: LayoutGrid, action: "feed" as const },
+  { name: "Vídeos", icon: Clapperboard, action: "videos" as const },
   { name: "Meus prompts", icon: Search, action: "library" as const },
   { name: "Favoritos", icon: Heart, action: "favorites" as const },
   { name: "Minha conta", icon: UserRound, action: "account" as const },
@@ -36,14 +40,18 @@ const userNavigation = [
 const mobileNavigation = [
   { ...userNavigation[0], name: "Início" },
   { ...userNavigation[1], name: "Nichos" },
-  { ...userNavigation[2], name: "Prompts" },
-  { ...userNavigation[3], name: "Favoritos" },
-  { ...userNavigation[4], name: "Conta" },
+  { ...userNavigation[2], name: "Feed" },
+  { ...userNavigation[3], name: "Vídeos" },
+  { ...userNavigation[4], name: "Prompts" },
+  { ...userNavigation[5], name: "Favoritos" },
+  { ...userNavigation[6], name: "Conta" },
 ];
 
 const sectionLabels: Record<DashboardSection, string> = {
   home: "Início",
   niches: "Explorar nichos",
+  feed: "Feed",
+  videos: "Vídeos",
   library: "Biblioteca de prompts",
   favorites: "Favoritos",
   account: "Minha conta",
@@ -67,7 +75,7 @@ export function DashboardShell({
 
   return (
     <div className="min-h-screen bg-[#f7f5fa] lg:flex">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-[#1a1025] text-white lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden h-screen w-[248px] flex-col overflow-y-auto bg-[#1a1025] text-white lg:flex">
         <div className="flex h-[78px] items-center gap-3 border-b border-white/10 px-6">
           <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#a66aff] to-[#6722c7]">
             <Layers3 size={22} />
@@ -194,7 +202,7 @@ export function DashboardShell({
         </main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-[#e9e3ed] bg-white/95 px-2 py-2 backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-7 border-t border-[#e9e3ed] bg-white/95 px-2 py-2 backdrop-blur lg:hidden">
         {mobileNavigation.map(({ name, icon: Icon, action }) => (
           <button
             key={name}
