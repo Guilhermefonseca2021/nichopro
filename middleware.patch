@@ -1,0 +1,16 @@
+diff --git a/middleware.ts b/middleware.ts
+index 06a4075..c392e49 100644
+--- a/middleware.ts
++++ b/middleware.ts
+@@ -3,7 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
+ 
+ export async function middleware(request: NextRequest) {
+   const pathname = request.nextUrl.pathname;
+-  const publicRoutes = ["/", "/entrar", "/assinar"];
++  const publicRoutes = ["/", "/entrar", "/assinar", "/termos", "/privacidade"];
++  // APIs públicas: cadastro/confirmação (sem login ainda) e webhook da Kiwify.
++  const publicApi = ["/api/auth/signup", "/api/auth/confirm", "/api/webhooks/kiwify"];
++  if (publicApi.includes(pathname)) return NextResponse.next();
+ 
+   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+   const publishableKey =

@@ -69,7 +69,9 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
           setMessage(
             result.error === "exists"
               ? "Este e-mail já tem conta. Entre com sua senha."
-              : "Não foi possível criar a conta agora. Tente novamente em instantes.",
+              : result.error === "not_configured"
+                ? "Servidor sem a chave SUPABASE_SECRET_KEY no .env.local. Configure e reinicie o npm run dev."
+                : `Não foi possível criar a conta: ${result.error ?? response.status}`,
           );
           return;
         }

@@ -1,0 +1,31 @@
+diff --git a/middleware.ts b/middleware.ts
+index 06a4075..c392e49 100644
+--- a/middleware.ts
++++ b/middleware.ts
+@@ -3,7 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
+ 
+ export async function middleware(request: NextRequest) {
+   const pathname = request.nextUrl.pathname;
+-  const publicRoutes = ["/", "/entrar", "/assinar"];
++  const publicRoutes = ["/", "/entrar", "/assinar", "/termos", "/privacidade"];
++  // APIs públicas: cadastro/confirmação (sem login ainda) e webhook da Kiwify.
++  const publicApi = ["/api/auth/signup", "/api/auth/confirm", "/api/webhooks/kiwify"];
++  if (publicApi.includes(pathname)) return NextResponse.next();
+ 
+   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+   const publishableKey =
+diff --git a/src/components/auth/auth-form.tsx b/src/components/auth/auth-form.tsx
+index a64551d..2a768ac 100644
+--- a/src/components/auth/auth-form.tsx
++++ b/src/components/auth/auth-form.tsx
+@@ -69,7 +69,9 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
+           setMessage(
+             result.error === "exists"
+               ? "Este e-mail já tem conta. Entre com sua senha."
+-              : "Não foi possível criar a conta agora. Tente novamente em instantes.",
++              : result.error === "not_configured"
++                ? "Servidor sem a chave SUPABASE_SECRET_KEY no .env.local. Configure e reinicie o npm run dev."
++                : `Não foi possível criar a conta: ${result.error ?? response.status}`,
+           );
+           return;
+         }
