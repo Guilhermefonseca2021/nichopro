@@ -115,9 +115,7 @@ export function DashboardScreen() {
     setAccessExpired(accessExpired);
     if (
       currentProfile.role !== "admin" &&
-      (currentProfile.access_status !== "approved" ||
-        currentProfile.payment_status !== "paid" ||
-        accessExpired)
+      (currentProfile.access_status !== "approved" || accessExpired)
     ) {
       setNiches([]);
       setSubniches([]);
@@ -206,6 +204,13 @@ export function DashboardScreen() {
     }
     setLoading(false);
   }, [router, setAuthUser, supabase]);
+
+  useEffect(() => {
+    // Enquanto aguarda aprovação, reverifica a cada 5s: aprovou, entra na hora.
+    if (!profile || profile.role === "admin" || profile.access_status === "approved") return;
+    const timer = window.setInterval(() => void loadDashboard(), 5000);
+    return () => window.clearInterval(timer);
+  }, [loadDashboard, profile]);
 
   useEffect(() => {
     void Promise.resolve()
@@ -548,9 +553,7 @@ export function DashboardScreen() {
   const role = profile.role as UserRole;
   const accessBlocked =
     role !== "admin" &&
-    (profile.access_status !== "approved" ||
-      profile.payment_status !== "paid" ||
-      accessExpired);
+    (profile.access_status !== "approved" || accessExpired);
   const authUser = useAuthStore.getState().user;
   const user = {
     id: profile.id,

@@ -75,3 +75,8 @@ input {
 @media (prefers-reduced-motion: reduce) {
   .np-emerge, .np-stagger > * { animation: none; }
 }
+
+/* Rolagem suave da home e âncoras abaixo do header fixo */
+html { scroll-behavior: smooth; }
+section[id] { scroll-margin-top: 88px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

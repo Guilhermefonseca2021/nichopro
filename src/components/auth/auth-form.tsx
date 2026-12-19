@@ -58,32 +58,30 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
           return;
         }
 
-        const { data, error } = await supabase.auth.signUp({
+        // Conta criada pelo servidor, já confirmada, sem disparo de e-mail.
+        const response = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), password, name: name.trim() }),
+        });
+        const result = (await response.json().catch(() => ({}))) as { error?: string };
+        if (!response.ok) {
+          setMessage(
+            result.error === "exists"
+              ? "Este e-mail já tem conta. Entre com sua senha."
+              : "Não foi possível criar a conta agora. Tente novamente em instantes.",
+          );
+          return;
+        }
+        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
-          options: { 
-            data: { full_name: name.trim() },
-          },
         });
-
-        if (error) {
-          setMessage(error.message);
-        } else if (data.session && data.user) {
-          onAuthenticated(toAuthUser(data.user));
+        if (signInError || !signInData.user) {
+          changeMode("login");
+          setMessage("Conta criada! Entre com seu e-mail e senha.");
         } else {
-          const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-            email: email.trim(),
-            password,
-          });
-
-          if (signInError || !signInData.user) {
-            changeMode("login");
-            setMessage(
-              "Conta criada! Ela está aguardando aprovação, pode levar alguns minutos. Assim que for liberada, entre com seu e-mail e senha.",
-            );
-          } else {
-            onAuthenticated(toAuthUser(signInData.user));
-          }
+          onAuthenticated(toAuthUser(signInData.user));
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({

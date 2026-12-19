@@ -68,7 +68,7 @@ export function HomeOverview({
             return (
               <article
                 key={niche.id}
-                className="overflow-hidden rounded-2xl border border-[#ece6f0] bg-white shadow-sm"
+                className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#ece6f0] bg-white shadow-sm"
               >
                 <button
                   type="button"
@@ -88,18 +88,18 @@ export function HomeOverview({
                     </span>
                   </span>
                 </button>
-                <div className="p-3.5">
+                <div className="flex flex-1 flex-col p-3.5">
                   <p className="line-clamp-2 min-h-9 text-xs leading-[18px] text-[#81788a]">
                     {niche.description}
                   </p>
                   {nicheSubniches.length > 0 ? (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
+                    <div className="mt-auto flex min-h-9 flex-wrap content-start gap-1 pt-2.5">
                       {nicheSubniches.slice(0, 3).map((subniche) => (
                         <button
                           key={subniche.id}
                           type="button"
                           onClick={() => onOpenSubniche(subniche.id)}
-                          className="rounded-full bg-[#fff1e2] px-2.5 py-1.5 text-[10px] font-semibold text-[#ff7a1a] transition hover:bg-[#ffe3c7]"
+                          className="max-w-[104px] truncate rounded-full px-1.5 py-px text-[9px] font-medium leading-[14px] text-[#e8660d] ring-1 ring-inset ring-[#ffd9b3] transition hover:bg-[#fff4e8]" title={subniche.name}
                         >
                           {subniche.name}
                         </button>
@@ -108,7 +108,7 @@ export function HomeOverview({
                         <button
                           type="button"
                           onClick={onExploreNiches}
-                          className="rounded-full px-2.5 py-1.5 text-[10px] font-semibold text-[#81788a] hover:bg-[#fff1e2]"
+                          className="rounded-full px-1.5 py-px text-[9px] font-medium leading-[14px] text-[#81788a] hover:bg-[#fff1e2]"
                         >
                           +{nicheSubniches.length - 3}
                         </button>
