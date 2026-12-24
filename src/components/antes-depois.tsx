@@ -13,10 +13,14 @@ function Comparador({ antes, depois, nome, compacto }: { antes: string; depois: 
   const [pos, setPos] = useState(50);
   return (
     <div className={`relative mx-auto aspect-[4/5] w-full select-none overflow-hidden border border-white/10 shadow-2xl shadow-black/50 ${compacto ? "rounded-3xl" : "max-w-md rounded-[2rem]"}`}>
-      <img src={depois} alt={`Resultado do prompt: ${nome}`} className="absolute inset-0 h-full w-full object-cover" draggable={false} />
-      <div className="absolute inset-0 overflow-hidden" style={{ width: `${pos}%` }}>
-        <img src={antes} alt={`Foto original: ${nome}`} className="absolute inset-0 h-full object-cover" style={{ width: "100cqw", maxWidth: "none" }} draggable={false} />
-      </div>
+      <img src={depois} alt={`Resultado do prompt: ${nome}`} className="absolute inset-0 h-full w-full object-cover object-center" draggable={false} />
+      <img
+        src={antes}
+        alt={`Foto original: ${nome}`}
+        className="absolute inset-0 h-full w-full object-cover object-center"
+        style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
+        draggable={false}
+      />
       <span className="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-white">{compacto ? "Antes" : "Sua foto"}</span>
       <span className="absolute right-4 top-4 rounded-full bg-[#ff7a1a] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#2a1400]">{compacto ? "Depois" : "Com o prompt"}</span>
       <div className="absolute inset-y-0 w-1 -translate-x-1/2 bg-white shadow-[0_0_12px_rgba(0,0,0,.6)]" style={{ left: `${pos}%` }}>
