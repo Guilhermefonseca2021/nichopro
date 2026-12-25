@@ -636,6 +636,7 @@ export function DashboardScreen() {
         favorites={favorites}
         isAdmin={role === "admin"}
         onSave={savePrompt}
+        onDelete={setPromptToDelete}
         onToggleFavorite={(promptId) => void toggleFavorite(promptId)}
       />
     );

@@ -3,6 +3,7 @@
 import { ArrowRight, Pencil, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { NicheEditor } from "@/components/dashboard/niche-editor";
+import { CoverImage } from "@/components/dashboard/cover-image";
 import type {
   Niche,
   NicheInput,
@@ -59,7 +60,7 @@ export function NicheExplorer({
               className="overflow-hidden rounded-3xl border border-[#ece6f0] bg-white shadow-sm"
             >
               <div
-                className="relative flex min-h-40 items-end justify-between gap-4 bg-cover bg-center p-5 text-white sm:min-h-48 sm:p-7"
+                className="relative flex min-h-40 items-end justify-between gap-4 bg-cover bg-[position:center_30%] p-5 text-white sm:min-h-48 sm:p-7"
                 style={{
                   backgroundImage: `linear-gradient(90deg,rgba(20,12,28,.9),rgba(20,12,28,.24)),url("${niche.cover_image_url}")`,
                 }}
@@ -105,11 +106,11 @@ export function NicheExplorer({
                         <div
                           role="img"
                           aria-label={subniche.name}
-                          className="h-36 bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
-                          style={{
-                            backgroundImage: `linear-gradient(180deg,transparent 35%,rgba(22,12,30,.68)),url("${subniche.cover_image_url}")`,
-                          }}
-                        />
+                          className="relative h-36 overflow-hidden bg-[#24152f]"
+                        >
+                          <CoverImage src={subniche.cover_image_url} alt={subniche.name} />
+                          <span className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#160c1e]/45" />
+                        </div>
                         <div className="flex items-center justify-between gap-3 p-3.5">
                           <span>
                             <span className="block text-sm font-bold text-[#30253b]">

@@ -7,6 +7,7 @@ import {
   Clapperboard,
   Copy,
   Heart,
+  Pencil,
   Play,
   Plus,
   Search,
@@ -15,6 +16,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { promptShowsIn, type Niche, type Prompt, type PromptInput, type Subniche } from "@/lib/dashboard/types";
 import { PromptEditor } from "@/components/dashboard/prompt-editor";
+import { CoverImage } from "@/components/dashboard/cover-image";
 import { CARDS_PAGE_SIZE, Pagination } from "@/components/dashboard/pagination";
 
 type VideoLibraryProps = {
@@ -23,6 +25,7 @@ type VideoLibraryProps = {
   prompts: Prompt[];
   isAdmin?: boolean;
   onSave?: (input: PromptInput, id?: string) => Promise<void>;
+  onDelete?: (prompt: Prompt) => void;
   favorites: string[];
   onToggleFavorite: (promptId: string) => void;
 };
@@ -38,12 +41,18 @@ function hasVideo(prompt: Prompt): boolean {
 function VideoPromptCard({
   prompt,
   isFavorite,
+  isAdmin,
   onOpen,
+  onEdit,
+  onDelete,
   onToggleFavorite,
 }: {
   prompt: Prompt;
   isFavorite: boolean;
+  isAdmin?: boolean;
   onOpen: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
   onToggleFavorite: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -103,6 +112,15 @@ function VideoPromptCard({
             <Play size={11} /> Vídeo de resultado
           </span>
         </button>
+        {isAdmin && onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            className="absolute right-14 top-3 rounded-lg bg-black/50 px-2.5 py-1.5 text-[10px] font-semibold text-white hover:bg-rose-700"
+          >
+            Excluir
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleFavorite}
@@ -124,10 +142,11 @@ function VideoPromptCard({
             {prompt.description}
           </p>
         </button>
+        <div className="mt-3 flex items-center gap-2">
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className={`mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-black transition ${
+          className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-xs font-black transition ${
             copied
               ? "bg-emerald-500 text-white"
               : "bg-[#ff7a1a] text-[#2a1400] hover:bg-[#ffb27a]"
@@ -136,6 +155,17 @@ function VideoPromptCard({
           {copied ? <Check size={15} /> : <Copy size={15} />}
           {copied ? "Prompt copiado!" : "Copiar prompt"}
         </button>
+        {isAdmin && onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            aria-label={`Editar ${prompt.title}`}
+            className="grid size-10 shrink-0 place-items-center rounded-xl border border-[#ffd9b3] text-[#ff7a1a] transition hover:bg-[#fff7ea]"
+          >
+            <Pencil size={15} />
+          </button>
+        )}
+        </div>
         {copyError && (
           <p role="alert" className="mt-2 text-center text-[11px] text-rose-600">
             Não foi possível copiar. Abra o card e copie o prompt completo.
@@ -150,13 +180,19 @@ function VideoPromptDetail({
   prompt,
   subnicheName,
   isFavorite,
+  isAdmin,
   onClose,
+  onEdit,
+  onDelete,
   onToggleFavorite,
 }: {
   prompt: Prompt;
   subnicheName: string;
   isFavorite: boolean;
+  isAdmin?: boolean;
   onClose: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
   onToggleFavorite: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -192,6 +228,25 @@ function VideoPromptDetail({
             </p>
           </div>
           <div className="flex shrink-0 gap-1">
+            {isAdmin && onEdit && (
+              <button
+                type="button"
+                onClick={onEdit}
+                aria-label={`Editar ${prompt.title}`}
+                className="grid size-9 place-items-center rounded-lg text-[#ff7a1a] transition hover:bg-[#fff7ea]"
+              >
+                <Pencil size={17} />
+              </button>
+            )}
+            {isAdmin && onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="rounded-lg px-2.5 text-[11px] font-semibold text-rose-600 transition hover:bg-rose-50"
+              >
+                Excluir
+              </button>
+            )}
             <button
               type="button"
               onClick={onToggleFavorite}
@@ -265,6 +320,7 @@ export function VideoLibrary({
   favorites,
   isAdmin,
   onSave,
+  onDelete,
   onToggleFavorite,
 }: VideoLibraryProps) {
   const [selectedNicheId, setSelectedNicheId] = useState<string | null>(null);
@@ -274,6 +330,7 @@ export function VideoLibrary({
   const [search, setSearch] = useState("");
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [editingPrompt, setEditingPrompt] = useState<Prompt | null>(null);
   const [page, setPage] = useState(1);
 
   const videoPrompts = useMemo(() => prompts.filter(hasVideo), [prompts]);
@@ -437,11 +494,11 @@ export function VideoLibrary({
                   <div
                     role="img"
                     aria-label={subniche.name}
-                    className="h-36 bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
-                    style={{
-                      backgroundImage: `linear-gradient(180deg,transparent 35%,rgba(22,12,30,.68)),url("${subniche.cover_image_url}")`,
-                    }}
-                  />
+                    className="relative h-36 overflow-hidden bg-[#24152f]"
+                  >
+                    <CoverImage src={subniche.cover_image_url} alt={subniche.name} />
+                    <span className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#160c1e]/45" />
+                  </div>
                   <div className="flex items-center justify-between gap-3 p-3.5">
                     <span>
                       <span className="block text-sm font-bold text-[#30253b]">
@@ -504,7 +561,10 @@ export function VideoLibrary({
                   key={prompt.id}
                   prompt={prompt}
                   isFavorite={favorites.includes(prompt.id)}
+                  isAdmin={isAdmin}
                   onOpen={() => setSelectedPrompt(prompt)}
+                  onEdit={onSave ? () => setEditingPrompt(prompt) : undefined}
+                  onDelete={onDelete ? () => onDelete(prompt) : undefined}
                   onToggleFavorite={() => onToggleFavorite(prompt.id)}
                 />
               ))}
@@ -519,16 +579,20 @@ export function VideoLibrary({
           prompt={selectedPrompt}
           subnicheName={selectedSubniche?.name ?? ""}
           isFavorite={favorites.includes(selectedPrompt.id)}
+          isAdmin={isAdmin}
           onClose={() => setSelectedPrompt(null)}
+          onEdit={onSave ? () => { setEditingPrompt(selectedPrompt); setSelectedPrompt(null); } : undefined}
+          onDelete={onDelete ? () => { onDelete(selectedPrompt); setSelectedPrompt(null); } : undefined}
           onToggleFavorite={() => onToggleFavorite(selectedPrompt.id)}
         />
       )}
-      {isCreating && onSave && (
+      {(isCreating || editingPrompt) && onSave && (
         <PromptEditor
+          key={editingPrompt?.id ?? "new-video-prompt"}
           subniches={subniches}
-          prompt={null}
+          prompt={editingPrompt}
           defaultDisplayIn="videos"
-          onClose={() => setIsCreating(false)}
+          onClose={() => { setIsCreating(false); setEditingPrompt(null); }}
           onSave={onSave}
         />
       )}

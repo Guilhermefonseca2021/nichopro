@@ -2,6 +2,7 @@
 
 import { ArrowRight, Image as ImageIcon, Search, Sparkles } from "lucide-react";
 import type { Niche, Prompt, Subniche } from "@/lib/dashboard/types";
+import { CoverImage } from "@/components/dashboard/cover-image";
 
 type HomeOverviewProps = {
   niches: Niche[];
@@ -73,13 +74,10 @@ export function HomeOverview({
                 <button
                   type="button"
                   onClick={onExploreNiches}
-                  className="group relative block h-36 w-full overflow-hidden text-left text-white"
-                  style={{
-                    backgroundImage: `linear-gradient(90deg,rgba(18,12,25,.86),rgba(18,12,25,.2)),url("${niche.cover_image_url}")`,
-                    backgroundPosition: "center top",
-                    backgroundSize: "cover",
-                  }}
+                  className="group relative block h-36 w-full overflow-hidden bg-[#24152f] text-left text-white"
                 >
+                  <CoverImage src={niche.cover_image_url} alt={niche.name} />
+                  <span className="absolute inset-0 bg-gradient-to-r from-[#120c19]/85 via-[#120c19]/25 to-transparent" />
                   <span className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                   <span className="relative flex h-full flex-col justify-end p-4">
                     <span className="text-lg font-extrabold">{niche.name}</span>
