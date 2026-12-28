@@ -30,6 +30,14 @@ export type LandingFaq = {
   answer: string;
 };
 
+export type LandingDepoimento = {
+  nome: string;
+  nicho: string;
+  cidade: string;
+  texto: string;
+  destaque?: boolean;
+};
+
 export type LandingPlan = {
   id: "mensal" | "anual";
   name: string;
@@ -275,5 +283,30 @@ export const plans: LandingPlan[] = [
     ],
     cta: "Assinar o anual",
     href: "/assinar?plano=anual",
+  },
+];
+
+export const depoimentos: LandingDepoimento[] = [
+  {
+    nome: "Camila R.",
+    nicho: "Hamburgueria",
+    cidade: "Campinas, SP",
+    texto:
+      "Tirei a foto do lanche no celular, colei o comando e saiu um anúncio que parece de agência. Parei de pagar designer toda semana.",
+  },
+  {
+    nome: "Diego M.",
+    nicho: "Estética",
+    cidade: "Belo Horizonte, MG",
+    destaque: true,
+    texto:
+      "Eu levava uma tarde inteira montando arte no Canva. Agora faço em minutos, com a mesma foto do antes e depois que já uso no Instagram.",
+  },
+  {
+    nome: "Patrícia L.",
+    nicho: "Doceria",
+    cidade: "Recife, PE",
+    texto:
+      "As coleções de datas comemorativas salvam. Chega o Dia das Mães e eu já tenho os anúncios prontos, só troco a foto do bolo.",
   },
 ];

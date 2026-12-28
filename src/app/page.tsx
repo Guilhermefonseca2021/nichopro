@@ -7,6 +7,7 @@ import { ExemplosSection } from "@/components/landing/exemplos-section";
 import { AntesDepoisSection } from "@/components/landing/antes-depois-section";
 import { ComoFuncionaSection } from "@/components/landing/como-funciona-section";
 import { NichosSection } from "@/components/landing/nichos-section";
+import { ProvasSociaisSection } from "@/components/landing/provas-sociais-section";
 import { NovidadesSection } from "@/components/landing/novidades-section";
 import { PlanosSection } from "@/components/landing/planos-section";
 import { FaqSection } from "@/components/landing/faq-section";
@@ -38,6 +39,7 @@ export default function Home() {
         <AntesDepoisSection />
         <ComoFuncionaSection />
         <NichosSection />
+        <ProvasSociaisSection />
         <NovidadesSection />
         <PlanosSection />
         <FaqSection />

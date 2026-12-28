@@ -60,14 +60,14 @@ const PLANOS: Record<
 
 function planoDaUrl(): Plano {
   const escolhido = new URLSearchParams(window.location.search).get("plano");
-  return escolhido === "mensal" ? "mensal" : "anual";
+  return escolhido === "anual" ? "anual" : "mensal";
 }
 
 export default function AssinarPage() {
   const planoInicial = useSyncExternalStore(
     () => () => {},
     planoDaUrl,
-    () => "anual" as Plano,
+    () => "mensal" as Plano,
   );
   const [escolhido, setPlano] = useState<Plano | null>(null);
   const plano = escolhido ?? planoInicial;
@@ -143,11 +143,15 @@ export default function AssinarPage() {
             className={`relative z-10 flex-1 rounded-full px-4 py-3 font-extrabold transition-colors duration-300 ${
               plano === "anual"
                 ? "text-[#2a1400]"
-                : "text-white/80 hover:text-white"
+                : "anual-pisca text-white/80 hover:text-white"
             }`}
           >
             Anual{" "}
-            <span className="selo-brilha ml-1 rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-emerald-950">
+            <span
+              className={`ml-1 rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-emerald-950 ${
+                plano === "anual" ? "" : "badge-pisca"
+              }`}
+            >
               economize 45%
             </span>
           </button>

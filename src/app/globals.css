@@ -54,6 +54,24 @@ input {
   .plano-animado { animation: none; }
 }
 
+/* Chamada visual do plano anual no seletor de planos (pisca até ser escolhido) */
+@keyframes anual-pisca {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(52 211 153 / 0); }
+  50% { box-shadow: 0 0 0 2px rgb(52 211 153 / 0.65), 0 0 22px 2px rgb(52 211 153 / 0.5); }
+}
+.anual-pisca { animation: anual-pisca 1.5s ease-in-out infinite; }
+
+@keyframes badge-pisca {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+.badge-pisca { display: inline-block; animation: badge-pisca 1.5s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anual-pisca { animation: none; box-shadow: 0 0 0 2px rgb(52 211 153 / 0.55); }
+  .badge-pisca { animation: none; }
+}
+
 @keyframes selo-pop {
   0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.0); filter: brightness(1); }
   18% { transform: scale(1.22) rotate(-2deg); box-shadow: 0 0 18px 4px rgba(52, 211, 153, 0.75); filter: brightness(1.35); }
