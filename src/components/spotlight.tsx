@@ -12,7 +12,7 @@ export function Spotlight() {
     glow.setAttribute("aria-hidden", "true");
     glow.style.cssText =
       "position:fixed;inset:0;pointer-events:none;z-index:30;opacity:0;transition:opacity .4s;" +
-      "background:radial-gradient(520px circle at var(--mx,50%) var(--my,50%),rgba(255,122,26,.10),rgba(120,50,207,.06) 42%,transparent 68%)";
+        "background:radial-gradient(520px circle at var(--mx,50%) var(--my,50%),rgba(255,122,26,.08),rgba(255,247,234,.04) 42%,transparent 68%)";
     document.body.appendChild(glow);
 
     let raf = 0;

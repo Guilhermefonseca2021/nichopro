@@ -12,6 +12,7 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AuthInput } from "@/components/auth/auth-input";
 import { toAuthUser } from "@/lib/auth-user";
+import { trackMeta } from "@/lib/meta-pixel";
 import type { AuthUser } from "@/store/auth-store";
 
 type AuthMode = "login" | "signup";
@@ -75,6 +76,7 @@ export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
           );
           return;
         }
+        trackMeta("CompleteRegistration", { content_name: "NichoPro" });
         const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,

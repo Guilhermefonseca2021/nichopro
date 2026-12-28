@@ -4,12 +4,25 @@
   color-scheme: light;
   --background: #f7f5fa;
   --foreground: #201a2a;
+
+  /* NichoPro */
+  --np-ink: #170b24;
+  --np-ink-soft: #221331;
+  --np-cream: #fff7ea;
+  --np-orange: #ff7a1a;
+  --np-ember: #a8430a;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: Arial, Helvetica, sans-serif;
+  --color-ink: var(--np-ink);
+  --color-ink-soft: var(--np-ink-soft);
+  --color-cream: var(--np-cream);
+  --color-orange: var(--np-orange);
+  --color-ember: var(--np-ember);
+  --font-sans: var(--font-dm-sans), Arial, Helvetica, sans-serif;
+  --font-display: var(--font-anton), "Arial Black", Impact, sans-serif;
 }
 
 * {
@@ -19,7 +32,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-dm-sans), Arial, Helvetica, sans-serif;
 }
 
 button,
@@ -39,6 +52,24 @@ input {
 .plano-animado { animation: plano-entra 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) {
   .plano-animado { animation: none; }
+}
+
+/* Chamada visual do plano anual no seletor de planos (pisca até ser escolhido) */
+@keyframes anual-pisca {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(52 211 153 / 0); }
+  50% { box-shadow: 0 0 0 2px rgb(52 211 153 / 0.65), 0 0 22px 2px rgb(52 211 153 / 0.5); }
+}
+.anual-pisca { animation: anual-pisca 1.5s ease-in-out infinite; }
+
+@keyframes badge-pisca {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+.badge-pisca { display: inline-block; animation: badge-pisca 1.5s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anual-pisca { animation: none; box-shadow: 0 0 0 2px rgb(52 211 153 / 0.55); }
+  .badge-pisca { animation: none; }
 }
 
 @keyframes selo-pop {
@@ -80,3 +111,107 @@ input {
 html { scroll-behavior: smooth; }
 section[id] { scroll-margin-top: 88px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* ---------- Landing NichoPro ---------- */
+.np-landing {
+  background: var(--np-ink);
+  color: var(--np-cream);
+}
+
+.np-landing :is(a, button, input, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--np-orange);
+  outline-offset: 3px;
+}
+
+/* Malha de recorte: fundo estruturado do hero, sem brilhos difusos */
+.np-grid-bg {
+  background-image:
+    linear-gradient(to right, rgb(255 247 234 / 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 247 234 / 0.055) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: linear-gradient(to bottom, black, transparent 82%);
+}
+
+.np-dots {
+  background-image: radial-gradient(rgb(23 11 36 / 0.55) 1.5px, transparent 1.5px);
+  background-size: 18px 18px;
+}
+
+@keyframes np-reveal {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@supports (animation-timeline: view()) {
+  .np-reveal {
+    animation: np-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+/* Destaque do nicho escolhido na busca do hero */
+@keyframes np-target {
+  0%, 100% { outline-color: transparent; transform: translateY(0); }
+  12%, 72% { outline-color: var(--np-orange); transform: translateY(-6px); }
+}
+.np-target {
+  outline: 3px solid transparent;
+  outline-offset: 4px;
+  animation: np-target 2.4s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-target { animation: none; outline-color: var(--np-orange); transform: none; }
+}
+
+.np-spot {
+  position: relative;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s, border-color 0.45s;
+}
+.np-spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+  background: radial-gradient(320px circle at var(--cx, 50%) var(--cy, 50%), rgb(255 122 26 / 0.2), rgb(255 178 122 / 0.06) 45%, transparent 70%);
+}
+.np-spot:hover {
+  transform: translateY(-4px);
+  border-color: rgb(255 122 26 / 0.45);
+  box-shadow: 0 24px 48px -18px rgb(255 122 26 / 0.28), 0 12px 28px -12px rgb(0 0 0 / 0.55);
+}
+.np-spot:hover::after { opacity: 1; }
+.np-spot:active { transform: translateY(-1px); }
+
+.np-btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s, box-shadow 0.3s;
+}
+.np-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.32) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+.np-btn:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 16px 32px -12px rgb(255 122 26 / 0.45); }
+.np-btn:hover::after { transform: translateX(120%); }
+.np-btn:active { transform: translateY(0) scale(0.985); }
+
+.np-ticket {
+  background: var(--np-cream);
+  color: var(--np-ink);
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.65), 0 12px 24px -16px rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-spot, .np-btn { transition: none; }
+  .np-spot:hover, .np-btn:hover { transform: none; }
+  .np-btn::after { display: none; }
+  .np-reveal { animation: none; }
+}
