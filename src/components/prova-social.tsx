@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BadgeCheck, X } from "lucide-react";
 
 type Assinatura = { nome: string; criadoEm: string; recente: boolean; tempo: string };
 
@@ -15,6 +16,8 @@ function tempoAtras(iso: string) {
 
 // Notificações de novos assinantes reais (vindas de /api/prova-social).
 // Sem assinatura recente de verdade, nada aparece.
+// Timing sem exagero: primeiro popup após 4s, fica 6s na tela e o
+// intervalo até o próximo varia de forma randômica entre 7s e 13s.
 export function ProvaSocial() {
   const [lista, setLista] = useState<Assinatura[]>([]);
   const [indice, setIndice] = useState(0);
@@ -44,17 +47,29 @@ export function ProvaSocial() {
 
   useEffect(() => {
     if (!lista.length || fechado) return;
-    const mostrar = setTimeout(() => setVisivel(true), 4000);
-    const esconder = setTimeout(() => setVisivel(false), 11000);
-    const proximo = setTimeout(() => {
-      if (indice + 1 < lista.length) setIndice(indice + 1);
-    }, 16000);
-    return () => {
-      clearTimeout(mostrar);
-      clearTimeout(esconder);
-      clearTimeout(proximo);
+    let timer: ReturnType<typeof setTimeout>;
+    let cancelado = false;
+
+    const ciclo = (atual: number, primeiraVez: boolean) => {
+      const espera = primeiraVez ? 4000 : 7000 + Math.random() * 6000;
+      timer = setTimeout(() => {
+        if (cancelado) return;
+        setIndice(atual);
+        setVisivel(true);
+        timer = setTimeout(() => {
+          if (cancelado) return;
+          setVisivel(false);
+          if (atual + 1 < lista.length) ciclo(atual + 1, false);
+        }, 6000);
+      }, espera);
     };
-  }, [lista, indice, fechado]);
+
+    ciclo(0, true);
+    return () => {
+      cancelado = true;
+      clearTimeout(timer);
+    };
+  }, [lista, fechado]);
 
   if (!lista.length || fechado) return null;
   const atual = lista[indice];
@@ -62,17 +77,23 @@ export function ProvaSocial() {
   return (
     <div
       aria-live="polite"
-      className={`fixed bottom-4 left-4 z-50 flex max-w-[320px] items-center gap-3 rounded-2xl bg-white p-3.5 pr-9 text-[#21182d] shadow-2xl shadow-black/30 transition-all duration-500 ${
+      className={`fixed bottom-4 left-4 z-50 flex max-w-[320px] items-center gap-3 rounded-2xl bg-white p-3.5 pr-9 text-[#21182d] shadow-2xl shadow-black/30 ring-1 ring-black/5 transition-all duration-500 ${
         visivel ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"
       }`}
     >
-      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-emerald-100 text-lg">
-        ✓
+      <span
+        aria-hidden="true"
+        className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[#21182d] text-base font-bold text-[#f5efe4]"
+      >
+        {atual.nome.charAt(0).toUpperCase()}
       </span>
       <p className="text-[13px] leading-snug">
         <strong>{atual.nome}</strong>{" "}
         {atual.recente ? "acabou de assinar a NichoPro" : "assinou a NichoPro"}
-        <span className="block text-xs text-[#81788a]">{atual.tempo} · assinatura verificada</span>
+        <span className="mt-0.5 flex items-center gap-1 text-xs text-[#81788a]">
+          <BadgeCheck aria-hidden size={13} className="text-emerald-600" />
+          {atual.tempo} · assinatura verificada
+        </span>
       </p>
       <button
         type="button"
@@ -80,7 +101,7 @@ export function ProvaSocial() {
         onClick={() => setFechado(true)}
         className="absolute right-2 top-2 text-[#81788a] hover:text-[#21182d]"
       >
-        ×
+        <X aria-hidden size={15} />
       </button>
     </div>
   );

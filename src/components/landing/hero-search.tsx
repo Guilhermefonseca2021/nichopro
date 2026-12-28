@@ -98,7 +98,7 @@ export function HeroSearch({ niches }: { niches: LandingNiche[] }) {
           onFocus={() => setOpen(true)}
           onBlur={() => window.setTimeout(() => setOpen(false), 120)}
           onKeyDown={onKeyDown}
-          placeholder="Digite seu nicho: hamburgueria, pizzaria, estética…"
+          placeholder="Digite seu nicho: hamburgueria, doceria, estética…"
           autoComplete="off"
           role="combobox"
           aria-expanded={showList}

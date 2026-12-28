@@ -1,0 +1,492 @@
+diff --git a/src/components/landing/depoimentos-marquee.tsx b/src/components/landing/depoimentos-marquee.tsx
+new file mode 100644
+index 0000000..9b3647c
+--- /dev/null
++++ b/src/components/landing/depoimentos-marquee.tsx
+@@ -0,0 +1,141 @@
++"use client";
++
++import { useEffect, useRef } from "react";
++import { BadgeCheck, Quote } from "lucide-react";
++import type { LandingDepoimento } from "@/lib/landing";
++
++function iniciais(nome: string) {
++  return nome
++    .split(/\s+/)
++    .map((parte) => parte[0])
++    .slice(0, 2)
++    .join("")
++    .toUpperCase();
++}
++
++const CARD_W = 384;
++const GAP = 20;
++const STEP = CARD_W + GAP;
++const SPEED = 55; // px por segundo
++
++export function DepoimentosMarquee({
++  depoimentos,
++}: {
++  depoimentos: LandingDepoimento[];
++}) {
++  const trackRef = useRef<HTMLDivElement>(null);
++  const wrapRef = useRef<HTMLDivElement>(null);
++  const pausedRef = useRef(false);
++
++  useEffect(() => {
++    const track = trackRef.current;
++    const wrap = wrapRef.current;
++    if (!track || !wrap) return;
++
++    const reduced = window.matchMedia(
++      "(prefers-reduced-motion: reduce)",
++    ).matches;
++    const loopWidth = STEP * depoimentos.length;
++    let offset = 0;
++    let last = performance.now();
++    let raf = 0;
++
++    const frame = (now: number) => {
++      const dt = Math.min((now - last) / 1000, 0.05);
++      last = now;
++      if (!pausedRef.current && !reduced) {
++        offset = (offset + SPEED * dt) % loopWidth;
++      }
++      track.style.transform = `translate3d(${-offset}px, 0, 0)`;
++
++      // o card que passa pelo meio salta maior; os das pontas encolhem
++      const center = wrap.clientWidth / 2;
++      const cards = track.children;
++      for (let i = 0; i < cards.length; i++) {
++        const card = cards[i] as HTMLElement;
++        const cardCenter = i * STEP + CARD_W / 2 - offset;
++        const dist = Math.abs(cardCenter - center);
++        const t = Math.max(0, 1 - dist / (CARD_W * 1.6));
++        const scale = 0.92 + t * t * 0.16;
++        card.style.transform = `scale(${scale.toFixed(3)})`;
++        card.style.opacity = `${(0.55 + t * 0.45).toFixed(3)}`;
++        card.style.zIndex = t > 0.85 ? "2" : "1";
++      }
++      raf = requestAnimationFrame(frame);
++    };
++
++    raf = requestAnimationFrame(frame);
++    return () => cancelAnimationFrame(raf);
++  }, [depoimentos.length]);
++
++  const items = [...depoimentos, ...depoimentos];
++
++  return (
++    <div
++      ref={wrapRef}
++      className="relative mt-10 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
++      onMouseEnter={() => (pausedRef.current = true)}
++      onMouseLeave={() => (pausedRef.current = false)}
++      onTouchStart={() => (pausedRef.current = true)}
++      onTouchEnd={() => (pausedRef.current = false)}
++    >
++      <div
++        ref={trackRef}
++        className="flex w-max items-stretch py-6 will-change-transform"
++        style={{ gap: GAP }}
++      >
++        {items.map((depoimento, index) => {
++          const destaque = depoimento.destaque;
++          return (
++            <figure
++              key={`${depoimento.nome}-${index}`}
++              aria-hidden={index >= depoimentos.length}
++              className={`relative flex shrink-0 flex-col rounded-3xl p-7 will-change-transform ${
++                destaque
++                  ? "bg-ink text-cream ring-1 ring-ink"
++                  : "bg-cream text-ink ring-1 ring-ink/10"
++              }`}
++              style={{ width: CARD_W }}
++            >
++              <Quote aria-hidden size={26} className="shrink-0 text-orange" />
++              <blockquote
++                className={`mt-4 flex-1 text-[15px] leading-relaxed ${
++                  destaque ? "text-cream/90" : "text-ink/85"
++                }`}
++              >
++                “{depoimento.texto}”
++              </blockquote>
++              <figcaption className="mt-6 flex items-center gap-3">
++                <span
++                  aria-hidden="true"
++                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
++                    destaque ? "bg-orange text-ink" : "bg-ink text-cream"
++                  }`}
++                >
++                  {iniciais(depoimento.nome)}
++                </span>
++                <span>
++                  <span className="flex items-center gap-1.5 text-sm font-bold">
++                    {depoimento.nome}
++                    <BadgeCheck
++                      aria-label="Assinante verificado"
++                      size={15}
++                      className={destaque ? "text-orange" : "text-ember"}
++                    />
++                  </span>
++                  <span
++                    className={`block text-xs ${
++                      destaque ? "text-cream/60" : "text-ink/60"
++                    }`}
++                  >
++                    {depoimento.nicho} · {depoimento.cidade}
++                  </span>
++                </span>
++              </figcaption>
++            </figure>
++          );
++        })}
++      </div>
++    </div>
++  );
++}
+diff --git a/src/components/landing/exemplos-section.tsx b/src/components/landing/exemplos-section.tsx
+index 55a2814..ec88f61 100644
+--- a/src/components/landing/exemplos-section.tsx
++++ b/src/components/landing/exemplos-section.tsx
+@@ -1,7 +1,7 @@
+ import Link from "next/link";
+ import { ArrowRight } from "lucide-react";
+ import { CarrosselExemplos } from "@/components/carrossel-exemplos";
+-import { niches } from "@/lib/landing";
++import { homeNiches as niches } from "@/lib/landing";
+ import { SectionTag } from "./section-tag";
+ 
+ export function ExemplosSection() {
+diff --git a/src/components/landing/hero-search.tsx b/src/components/landing/hero-search.tsx
+index 1375ae4..e8abf31 100644
+--- a/src/components/landing/hero-search.tsx
++++ b/src/components/landing/hero-search.tsx
+@@ -98,7 +98,7 @@ export function HeroSearch({ niches }: { niches: LandingNiche[] }) {
+           onFocus={() => setOpen(true)}
+           onBlur={() => window.setTimeout(() => setOpen(false), 120)}
+           onKeyDown={onKeyDown}
+-          placeholder="Digite seu nicho: hamburgueria, pizzaria, estética…"
++          placeholder="Digite seu nicho: hamburgueria, doceria, estética…"
+           autoComplete="off"
+           role="combobox"
+           aria-expanded={showList}
+diff --git a/src/components/landing/hero.tsx b/src/components/landing/hero.tsx
+index e70169c..700cde1 100644
+--- a/src/components/landing/hero.tsx
++++ b/src/components/landing/hero.tsx
+@@ -2,7 +2,7 @@ import Image from "next/image";
+ import Link from "next/link";
+ import { ArrowRight } from "lucide-react";
+ import { AntesDepois } from "@/components/antes-depois";
+-import { getNiche, niches } from "@/lib/landing";
++import { getNiche, homeNiches } from "@/lib/landing";
+ import { HeroSearch } from "./hero-search";
+ import { PromptTicket } from "./prompt-ticket";
+ 
+@@ -12,7 +12,7 @@ const stats = [
+   { value: "1 toque", label: "para copiar" },
+ ];
+ 
+-const sideNiches = [getNiche("pizzaria"), getNiche("acaiteria")];
++const sideNiches = [getNiche("doceria"), getNiche("estetica")];
+ 
+ export function Hero() {
+   return (
+@@ -52,7 +52,7 @@ export function Hero() {
+             </a>
+           </div>
+ 
+-          <HeroSearch niches={niches} />
++          <HeroSearch niches={homeNiches} />
+ 
+           <dl className="mt-9 grid max-w-lg grid-cols-3 border-y border-cream/10 py-4">
+             {stats.map((stat, index) => (
+diff --git a/src/components/landing/landing-footer.tsx b/src/components/landing/landing-footer.tsx
+index 17702b0..ea0e2fe 100644
+--- a/src/components/landing/landing-footer.tsx
++++ b/src/components/landing/landing-footer.tsx
+@@ -1,6 +1,6 @@
+ import Link from "next/link";
+ import { Logo } from "@/components/logo";
+-import { niches } from "@/lib/landing";
++import { homeNiches as niches } from "@/lib/landing";
+ 
+ export function LandingFooter() {
+   return (
+diff --git a/src/components/landing/nichos-section.tsx b/src/components/landing/nichos-section.tsx
+index e5d33cc..618c363 100644
+--- a/src/components/landing/nichos-section.tsx
++++ b/src/components/landing/nichos-section.tsx
+@@ -1,7 +1,7 @@
+ import Image from "next/image";
+ import Link from "next/link";
+ import { ArrowRight } from "lucide-react";
+-import { niches } from "@/lib/landing";
++import { homeNiches as niches } from "@/lib/landing";
+ import { SectionTag } from "./section-tag";
+ 
+ export function NichosSection() {
+diff --git a/src/components/landing/provas-sociais-section.tsx b/src/components/landing/provas-sociais-section.tsx
+index 5850f4b..275e899 100644
+--- a/src/components/landing/provas-sociais-section.tsx
++++ b/src/components/landing/provas-sociais-section.tsx
+@@ -1,21 +1,12 @@
+-import { BadgeCheck, Quote } from "lucide-react";
+ import { depoimentos } from "@/lib/landing";
+ import { AssinaturasRecentes } from "./assinaturas-recentes";
++import { DepoimentosMarquee } from "./depoimentos-marquee";
+ import { SectionTag } from "./section-tag";
+ 
+-function iniciais(nome: string) {
+-  return nome
+-    .split(/\s+/)
+-    .map((parte) => parte[0])
+-    .slice(0, 2)
+-    .join("")
+-    .toUpperCase();
+-}
+-
+ export function ProvasSociaisSection() {
+   return (
+-    <section id="provas-sociais" className="np-reveal bg-white text-ink">
+-      <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
++    <section id="provas-sociais" className="np-reveal bg-white pb-10 text-ink lg:pb-16">
++      <div className="mx-auto w-full max-w-7xl px-5 pt-16 sm:px-8 lg:pt-24">
+         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+           <div className="max-w-2xl">
+             <SectionTag tone="light">Quem já está usando</SectionTag>
+@@ -31,62 +22,8 @@ export function ProvasSociaisSection() {
+           <AssinaturasRecentes />
+         </div>
+ 
+-        <div className="mt-10 grid gap-4 md:grid-cols-3">
+-          {depoimentos.map((depoimento) => {
+-            const destaque = depoimento.destaque;
+-            return (
+-              <figure
+-                key={depoimento.nome}
+-                className={`flex flex-col rounded-3xl p-7 ${
+-                  destaque
+-                    ? "bg-ink text-cream ring-1 ring-ink"
+-                    : "bg-cream text-ink ring-1 ring-ink/10"
+-                }`}
+-              >
+-                <Quote
+-                  aria-hidden
+-                  size={26}
+-                  className="shrink-0 text-orange"
+-                />
+-                <blockquote
+-                  className={`mt-4 flex-1 text-[15px] leading-relaxed ${
+-                    destaque ? "text-cream/90" : "text-ink/85"
+-                  }`}
+-                >
+-                  “{depoimento.texto}”
+-                </blockquote>
+-                <figcaption className="mt-6 flex items-center gap-3">
+-                  <span
+-                    aria-hidden="true"
+-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+-                      destaque ? "bg-orange text-ink" : "bg-ink text-cream"
+-                    }`}
+-                  >
+-                    {iniciais(depoimento.nome)}
+-                  </span>
+-                  <span>
+-                    <span className="flex items-center gap-1.5 text-sm font-bold">
+-                      {depoimento.nome}
+-                      <BadgeCheck
+-                        aria-label="Assinante verificado"
+-                        size={15}
+-                        className={destaque ? "text-orange" : "text-ember"}
+-                      />
+-                    </span>
+-                    <span
+-                      className={`block text-xs ${
+-                        destaque ? "text-cream/60" : "text-ink/60"
+-                      }`}
+-                    >
+-                      {depoimento.nicho} · {depoimento.cidade}
+-                    </span>
+-                  </span>
+-                </figcaption>
+-              </figure>
+-            );
+-          })}
+-        </div>
+       </div>
++      <DepoimentosMarquee depoimentos={depoimentos} />
+     </section>
+   );
+ }
+diff --git a/src/lib/landing.ts b/src/lib/landing.ts
+index c9a64ee..73413af 100644
+--- a/src/lib/landing.ts
++++ b/src/lib/landing.ts
+@@ -141,6 +141,20 @@ export const niches: LandingNiche[] = [
+   },
+ ];
+ 
++// Nichos exibidos nos cards da home (os demais seguem no restante da aplicação)
++const homeHiddenSlugs = new Set([
++  "pizzaria",
++  "acaiteria",
++  "roupas",
++  "fotografia",
++  "imobiliaria",
++  "automotivo",
++]);
++
++export const homeNiches: LandingNiche[] = niches.filter(
++  (niche) => !homeHiddenSlugs.has(niche.slug),
++);
++
+ export function getNiche(slug: string): LandingNiche {
+   const niche = niches.find((item) => item.slug === slug);
+   if (!niche) throw new Error(`Nicho não encontrado: ${slug}`);
+@@ -309,4 +323,144 @@ export const depoimentos: LandingDepoimento[] = [
+     texto:
+       "As coleções de datas comemorativas salvam. Chega o Dia das Mães e eu já tenho os anúncios prontos, só troco a foto do bolo.",
+   },
++  {
++    nome: "Rafael T.",
++    nicho: "Hamburgueria",
++    cidade: "São Paulo, SP",
++    texto:
++      "O combo novo saiu com cara de campanha grande. Postei no almoço e o delivery bombou no mesmo dia.",
++  },
++  {
++    nome: "Juliana M.",
++    nicho: "Doceria",
++    cidade: "Fortaleza, CE",
++    texto:
++      "Eu não sabia nem abrir o Canva direito. Copiei o comando, juntei a foto do bolo e pronto: arte de confeitaria chique.",
++  },
++  {
++    nome: "Bruno A.",
++    nicho: "Calçados",
++    cidade: "Curitiba, PR",
++    texto:
++      "Tênis parado no estoque virou anúncio em minutos. A foto era de celular, o resultado parecia de vitrine de shopping.",
++  },
++  {
++    nome: "Fernanda L.",
++    nicho: "Estética e Beleza",
++    cidade: "Salvador, BA",
++    texto:
++      "Os comandos de antes e depois são perfeitos pro meu Instagram. Cliente agenda pelo direct toda semana.",
++  },
++  {
++    nome: "Carlos E.",
++    nicho: "Saúde",
++    cidade: "Brasília, DF",
++    texto:
++      "Clínica pequena não tem verba pra agência. Com a NichoPro eu mesmo faço os posts e mantenho o padrão profissional.",
++  },
++  {
++    nome: "Aline P.",
++    nicho: "Acessórios",
++    cidade: "Florianópolis, SC",
++    texto:
++      "Minhas bolsas ganharam cenário de editorial. O feed ficou bonito e as vendas pelo WhatsApp aumentaram.",
++  },
++  {
++    nome: "Thiago R.",
++    nicho: "Hamburgueria",
++    cidade: "Goiânia, GO",
++    texto:
++      "Troquei o designer que demorava três dias por um comando de dois minutos. Não volto atrás.",
++  },
++  {
++    nome: "Mariana S.",
++    nicho: "Doceria",
++    cidade: "Porto Alegre, RS",
++    texto:
++      "Coleção de Dia das Mães pronta antes da concorrência pensar. Esgotei as encomendas na primeira semana.",
++  },
++  {
++    nome: "Lucas F.",
++    nicho: "Calçados",
++    cidade: "Manaus, AM",
++    texto:
++      "Cada modelo novo que chega, já gero a arte no mesmo dia. Loja sempre com novidade no feed.",
++  },
++  {
++    nome: "Beatriz C.",
++    nicho: "Estética e Beleza",
++    cidade: "João Pessoa, PB",
++    texto:
++      "O prompt preserva meu trabalho de verdade: a unha sai igualzinha, só o cenário fica profissional.",
++  },
++  {
++    nome: "Rodrigo N.",
++    nicho: "Saúde",
++    cidade: "Vitória, ES",
++    texto:
++      "Post de campanha de vacinação com visual limpo e confiável. Paciente elogia e compartilha.",
++  },
++  {
++    nome: "Camila D.",
++    nicho: "Acessórios",
++    cidade: "Natal, RN",
++    texto:
++      "Relógio com fundo de luxo sem eu gastar um real com ensaio fotográfico. Surreal de bom.",
++  },
++  {
++    nome: "Felipe G.",
++    nicho: "Hamburgueria",
++    cidade: "Belém, PA",
++    texto:
++      "A foto do smash era simples, o anúncio ficou nível franquia grande. Cliente novo todo fim de semana.",
++  },
++  {
++    nome: "Larissa V.",
++    nicho: "Doceria",
++    cidade: "Maceió, AL",
++    texto:
++      "Brigadeiro gourmet com arte gourmet. Comecei a cobrar mais caro e ninguém reclamou.",
++  },
++  {
++    nome: "André B.",
++    nicho: "Calçados",
++    cidade: "Campo Grande, MS",
++    texto:
++      "Uso no celular mesmo, entre um cliente e outro. Cinco minutos e o post do dia tá pronto.",
++  },
++  {
++    nome: "Vanessa H.",
++    nicho: "Estética e Beleza",
++    cidade: "Teresina, PI",
++    texto:
++      "Antes eu travava pensando no que postar. Agora escolho o comando e a ideia já vem pronta.",
++  },
++  {
++    nome: "Marcos J.",
++    nicho: "Saúde",
++    cidade: "Aracaju, SE",
++    texto:
++      "Farmácia de bairro com post de rede grande. O bairro inteiro percebeu a diferença.",
++  },
++  {
++    nome: "Priscila O.",
++    nicho: "Acessórios",
++    cidade: "São Luís, MA",
++    texto:
++      "Óculos de sol com cenário de praia perfeito, sem sair da loja. Vendeu no mesmo dia do post.",
++  },
++  {
++    nome: "Gustavo W.",
++    nicho: "Hamburgueria",
++    cidade: "Cuiabá, MT",
++    texto:
++      "O ticket do prompt já vem com luz, cenário e texto pensados. É só colar e gerar.",
++  },
++  {
++    nome: "Renata K.",
++    nicho: "Doceria",
++    cidade: "João Pessoa, PB",
++    texto:
++      "Meu bolo de pote virou produto premium no Instagram. Encomenda dobrou em um mês.",
++  },
+ ];

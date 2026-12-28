@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
-import { niches } from "@/lib/landing";
+import { homeNiches as niches } from "@/lib/landing";
 
 export function LandingFooter() {
   return (

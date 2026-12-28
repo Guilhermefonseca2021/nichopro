@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { CarrosselExemplos } from "@/components/carrossel-exemplos";
-import { niches } from "@/lib/landing";
+import { homeNiches as niches } from "@/lib/landing";
 import { SectionTag } from "./section-tag";
 
 export function ExemplosSection() {

@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AntesDepois } from "@/components/antes-depois";
-import { getNiche, niches } from "@/lib/landing";
+import { getNiche, homeNiches } from "@/lib/landing";
 import { HeroSearch } from "./hero-search";
 import { PromptTicket } from "./prompt-ticket";
 
@@ -12,7 +12,7 @@ const stats = [
   { value: "1 toque", label: "para copiar" },
 ];
 
-const sideNiches = [getNiche("pizzaria"), getNiche("acaiteria")];
+const sideNiches = [getNiche("doceria"), getNiche("estetica")];
 
 export function Hero() {
   return (
@@ -52,7 +52,7 @@ export function Hero() {
             </a>
           </div>
 
-          <HeroSearch niches={niches} />
+          <HeroSearch niches={homeNiches} />
 
           <dl className="mt-9 grid max-w-lg grid-cols-3 border-y border-cream/10 py-4">
             {stats.map((stat, index) => (

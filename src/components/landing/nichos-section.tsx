@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { niches } from "@/lib/landing";
+import { homeNiches as niches } from "@/lib/landing";
 import { SectionTag } from "./section-tag";
 
 export function NichosSection() {

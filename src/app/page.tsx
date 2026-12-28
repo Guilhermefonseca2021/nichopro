@@ -1,4 +1,4 @@
-import { ProvaSocial } from "@/components/prova-social";
+import { DepoimentoToaster } from "@/components/depoimento-toaster";
 import { Spotlight } from "@/components/spotlight";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { LandingHeader } from "@/components/landing/landing-header";
@@ -47,7 +47,7 @@ export default function Home() {
       </main>
 
       <LandingFooter />
-      <ProvaSocial />
+      <DepoimentoToaster />
     </div>
   );
 }
