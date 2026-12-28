@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { trackMeta } from "@/lib/meta-pixel";
 
 // Pagamento processado pela Kiwify; cada plano tem seu próprio checkout.
 // TODO: preencher o link do plano mensal quando ele for criado na Kiwify.
@@ -21,6 +22,7 @@ const PLANOS: Record<
     periodo: string;
     equivalente: string;
     total: string;
+    valor: number;
     itens: string[];
   }
 > = {
@@ -31,6 +33,7 @@ const PLANOS: Record<
     periodo: "/mês",
     equivalente: "Menos de R$ 1 por dia",
     total: "R$ 29,90",
+    valor: 29.9,
     itens: [
       "Todos os 630 prompts das 14 especialidades",
       "Novos comandos toda semana",
@@ -45,6 +48,7 @@ const PLANOS: Record<
     periodo: "/ano",
     equivalente: "Sai por R$ 16,42 por mês",
     total: "R$ 197,00",
+    valor: 197,
     itens: [
       "Todos os 630 prompts das 14 especialidades",
       "Novos comandos toda semana",
@@ -70,6 +74,20 @@ export default function AssinarPage() {
 
   const atual = PLANOS[plano];
   const checkout = CHECKOUT[plano];
+
+  const viewSent = useRef<Plano | null>(null);
+
+  useEffect(() => {
+    if (viewSent.current === plano) return;
+    viewSent.current = plano;
+    trackMeta("ViewContent", {
+      content_name: atual.nome,
+      content_ids: [plano],
+      content_type: "product",
+      value: atual.valor,
+      currency: "BRL",
+    });
+  }, [atual, plano]);
 
   return (
     <main className="min-h-screen bg-[#170b24] text-[#fff7ea]">
@@ -165,6 +183,16 @@ export default function AssinarPage() {
         {checkout ? (
           <a
             href={checkout}
+            onClick={() =>
+              trackMeta("InitiateCheckout", {
+                content_name: atual.nome,
+                content_ids: [plano],
+                content_type: "product",
+                value: atual.valor,
+                currency: "BRL",
+                num_items: 1,
+              })
+            }
             className="mt-4 flex justify-center rounded-2xl bg-[#ff7a1a] px-6 py-4 text-base font-black text-[#2a1400] shadow-lg shadow-[#ff7a1a]/25 transition hover:brightness-110"
           >
             Finalizar assinatura
