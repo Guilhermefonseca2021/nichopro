@@ -1,6 +1,20 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Anton, DM_Sans } from "next/font/google";
 import "./globals.css";
+
+const displayFont = Anton({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-anton",
+  display: "swap",
+});
+
+const bodyFont = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dm-sans",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://nichopro.com.br"),
@@ -23,7 +37,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={`${bodyFont.variable} ${displayFont.variable}`}>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );
