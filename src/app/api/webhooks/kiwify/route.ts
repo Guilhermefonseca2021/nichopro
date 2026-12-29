@@ -7,16 +7,27 @@ import {
   type KiwifyStore,
   type ProfileAccessUpdate,
 } from "@/lib/kiwify/webhook";
+import { createEntitlementStore } from "@/lib/kiwify/entitlement-server";
 
 /**
- * Webhook da Kiwify: libera/remove o acesso de quem compra, sem intervenção
- * manual. Cadastrar na Kiwify (Apps > Webhooks) a URL
- * https://SEU-DOMINIO/api/webhooks/kiwify com o token igual ao valor de
- * KIWIFY_WEBHOOK_TOKEN configurado no servidor (Vercel).
+ * Webhook da Kiwify: liberação 100% automática, sem fluxo manual.
+ * Compra aprovada → entitlement gravado → conta criada com a senha
+ * fixa inicial de BUYER_FIXED_PASSWORD (se não existir) → perfil
+ * liberado. O e-mail de acesso é da KIWIFY (link + login + senha
+ * fixa inicial); nem Resend nem Supabase enviam e-mail.
+ *
+ * Configurar na Kiwify (Apps > Webhooks):
+ *   URL:   https://nichopro.com.br/api/webhooks/kiwify
+ *   Token: mesmo valor de KIWIFY_WEBHOOK_TOKEN no servidor (Vercel).
+ * Eventos: order_approved, subscription_renewed, subscription_late,
+ * subscription_canceled, order_refunded, chargeback.
  */
 
-function createSupabaseStore(client: SupabaseClient, request: NextRequest): KiwifyStore {
+function createSupabaseStore(client: SupabaseClient): KiwifyStore {
+  const entitlements = createEntitlementStore(client);
   return {
+    recordEntitlement: entitlements.recordEntitlement,
+    findEntitlementsByEmail: entitlements.findEntitlementsByEmail,
     async claimEvent(eventKey, orderId, eventType) {
       const { error } = await client.from("kiwify_webhook_events").insert({
         event_key: eventKey,
@@ -76,16 +87,14 @@ function createSupabaseStore(client: SupabaseClient, request: NextRequest): Kiwi
       }
     },
 
-    async inviteUser(email, fullName) {
-      // Mesmo mecanismo do convite manual do admin: cria a conta e envia
-      // e-mail para a pessoa definir a senha e entrar na plataforma.
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-      const redirectTo = siteUrl
-        ? new URL("/dashboard", siteUrl).toString()
-        : new URL("/dashboard", request.url).toString();
-      const { data, error } = await client.auth.admin.inviteUserByEmail(email, {
-        data: { full_name: fullName },
-        redirectTo,
+    async createConfirmedUser(email, fullName, password) {
+      // Conta já confirmada com a senha fixa inicial (env), sem e-mail
+      // do Supabase. Senha nunca logada.
+      const { data, error } = await client.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: fullName, must_change_password: true },
       });
       if (error || !data.user) {
         throw new Error(error?.message ?? "Não foi possível criar a conta do comprador.");
@@ -105,12 +114,54 @@ function createSupabaseStore(client: SupabaseClient, request: NextRequest): Kiwi
           access_until: update.accessUntil,
           kiwify_subscription_id: update.kiwifySubscriptionId,
           kiwify_customer_email: update.kiwifyCustomerEmail,
+          plan: update.plan,
+          kiwify_product_id: update.kiwifyProductId,
+          kiwify_product_name: update.kiwifyProductName,
+          // Aceite automático só em compra paga; nos demais eventos os
+          // campos vêm null e o aceite já gravado é preservado abaixo.
+          ...(update.termsAcceptedAt
+            ? {
+                terms_accepted_at: update.termsAcceptedAt,
+                terms_version: update.termsVersion,
+              }
+            : {}),
         },
         { onConflict: "id" },
       );
       if (error) throw new Error(error.message);
     },
+
   };
+}
+
+/**
+ * Produtos aceitos: KIWIFY_PRODUCT_ID (pode listar vários separados por
+ * vírgula), KIWIFY_PRODUCT_ID_MENSAL, KIWIFY_PRODUCT_ID_ANUAL e
+ * KIWIFY_TEST_PRODUCT_ID (produto de teste de poucos centavos).
+ * Sem nenhum configurado, aceita qualquer produto (comportamento atual).
+ */
+function productConfigFromEnv() {
+  const planByProductId: Record<string, string> = {};
+  const ids = new Set<string>();
+  for (const id of (process.env.KIWIFY_PRODUCT_ID ?? "").split(",")) {
+    if (id.trim()) ids.add(id.trim());
+  }
+  const mensal = process.env.KIWIFY_PRODUCT_ID_MENSAL?.trim();
+  const anual = process.env.KIWIFY_PRODUCT_ID_ANUAL?.trim();
+  const teste = process.env.KIWIFY_TEST_PRODUCT_ID?.trim();
+  if (mensal) {
+    ids.add(mensal);
+    planByProductId[mensal] = "mensal";
+  }
+  if (anual) {
+    ids.add(anual);
+    planByProductId[anual] = "anual";
+  }
+  if (teste) {
+    ids.add(teste);
+    planByProductId[teste] = "mensal";
+  }
+  return { expectedProductIds: [...ids], planByProductId };
 }
 
 export async function POST(request: NextRequest) {
@@ -147,13 +198,16 @@ export async function POST(request: NextRequest) {
   try {
     const result = await processKiwifyWebhook(
       payload,
-      createSupabaseStore(client, request),
-      { expectedProductId: process.env.KIWIFY_PRODUCT_ID?.trim() || null },
+      createSupabaseStore(client),
+      {
+        ...productConfigFromEnv(),
+        buyerFixedPassword: process.env.BUYER_FIXED_PASSWORD ?? null,
+      },
     );
     return NextResponse.json({ ok: true, ...result });
   } catch {
     // 500 faz a Kiwify reenviar; o evento fica "failed" e pode ser
-    // reprocessado no reenvio, sem duplicar acesso.
+    // reprocessado no reenvio, sem duplicar conta nem acesso.
     return NextResponse.json(
       { error: "Não foi possível processar o evento." },
       { status: 500 },

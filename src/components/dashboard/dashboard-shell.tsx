@@ -2,6 +2,7 @@
 
 import {
   Clapperboard,
+  GraduationCap,
   Grid2X2,
   Heart,
   Home,
@@ -10,6 +11,7 @@ import {
   LogOut,
   Menu,
   Search,
+  UploadCloud,
   UserRound,
   Users,
   X,
@@ -34,6 +36,7 @@ const userNavigation = [
   { name: "Vídeos", icon: Clapperboard, action: "videos" as const },
   { name: "Meus prompts", icon: Search, action: "library" as const },
   { name: "Favoritos", icon: Heart, action: "favorites" as const },
+  { name: "Tutorial", icon: GraduationCap, action: "tutorial" as const },
   { name: "Minha conta", icon: UserRound, action: "account" as const },
 ];
 
@@ -44,7 +47,7 @@ const mobileNavigation = [
   { ...userNavigation[3], name: "Vídeos" },
   { ...userNavigation[4], name: "Prompts" },
   { ...userNavigation[5], name: "Favoritos" },
-  { ...userNavigation[6], name: "Conta" },
+  { ...userNavigation[7], name: "Conta" },
 ];
 
 const sectionLabels: Record<DashboardSection, string> = {
@@ -55,6 +58,8 @@ const sectionLabels: Record<DashboardSection, string> = {
   library: "Biblioteca de prompts",
   favorites: "Favoritos",
   account: "Minha conta",
+  tutorial: "Tutorial",
+  "aulas-admin": "Subir aulas",
   users: "Administração",
 };
 
@@ -98,6 +103,16 @@ export function DashboardShell({
               {name}
             </button>
           ))}
+          {role === "admin" && (
+            <button
+              type="button"
+              onClick={() => navigate("aulas-admin")}
+              className={`flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition ${section === "aulas-admin" ? "bg-[#ff7a1a] font-bold text-[#2a1400]" : "text-white/70 hover:bg-white/10 hover:text-white"}`}
+            >
+              <UploadCloud size={18} />
+              Subir aulas
+            </button>
+          )}
           {role === "admin" && (
             <button
               type="button"
@@ -177,6 +192,15 @@ export function DashboardShell({
                   {name}
                 </button>
               ))}
+              {role === "admin" && (
+                <button
+                  type="button"
+                  onClick={() => navigate("aulas-admin")}
+                  className={`flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm ${section === "aulas-admin" ? "bg-[#7533c1]" : "text-white/75 hover:bg-white/10"}`}
+                >
+                  <UploadCloud size={18} /> Subir aulas
+                </button>
+              )}
               {role === "admin" && (
                 <button
                   type="button"

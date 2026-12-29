@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const publicRoutes = ["/", "/entrar", "/assinar", "/termos", "/privacidade"];
+  const publicRoutes = ["/", "/entrar", "/assinar", "/termos", "/privacidade", "/obrigado", "/acesso"];
   // APIs públicas: cadastro/confirmação (sem login ainda) e webhook da Kiwify.
   const publicApi = ["/api/auth/signup", "/api/auth/confirm", "/api/webhooks/kiwify"];
   if (publicApi.includes(pathname)) return NextResponse.next();

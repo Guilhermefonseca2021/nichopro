@@ -2,12 +2,13 @@
 
 import { KeyRound, LoaderCircle, Mail, Save, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { validatePasswordChange } from "@/lib/auth/password-change";
 
 type AccountSettingsProps = {
   name: string;
   email: string;
   onSaveName: (name: string) => Promise<void>;
-  onChangePassword: (password: string) => Promise<void>;
+  onChangePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 };
 
 export function AccountSettings({
@@ -20,6 +21,7 @@ export function AccountSettings({
   const [nameMessage, setNameMessage] = useState("");
   const [nameError, setNameError] = useState("");
   const [savingName, setSavingName] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
@@ -47,13 +49,19 @@ export function AccountSettings({
     event.preventDefault();
     setPasswordError("");
     setPasswordMessage("");
-    if (password !== confirmPassword) {
-      setPasswordError("As senhas não correspondem.");
+    const validationError = validatePasswordChange({
+      currentPassword,
+      newPassword: password,
+      confirmPassword,
+    });
+    if (validationError) {
+      setPasswordError(validationError);
       return;
     }
     setSavingPassword(true);
     try {
-      await onChangePassword(password);
+      await onChangePassword(currentPassword, password);
+      setCurrentPassword("");
       setPassword("");
       setConfirmPassword("");
       setPasswordMessage("Senha alterada com sucesso.");
@@ -143,6 +151,17 @@ export function AccountSettings({
           </div>
 
           <form onSubmit={changePassword} className="space-y-4">
+            <label className="block text-xs font-semibold text-[#4c4356]">
+              Senha atual
+              <input
+                required
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(event) => setCurrentPassword(event.target.value)}
+                className={inputClass}
+              />
+            </label>
             <label className="block text-xs font-semibold text-[#4c4356]">
               Nova senha
               <input

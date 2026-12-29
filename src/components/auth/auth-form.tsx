@@ -20,10 +20,16 @@ type AuthMode = "login" | "signup";
 type AuthFormProps = {
   supabase: SupabaseClient | null;
   onAuthenticated: (user: AuthUser) => void;
+  /** "signup" quando vem da página /acesso (comprador criando a conta). */
+  initialMode?: AuthMode;
 };
 
-export function AuthForm({ supabase, onAuthenticated }: AuthFormProps) {
-  const [mode, setMode] = useState<AuthMode>("login");
+export function AuthForm({
+  supabase,
+  onAuthenticated,
+  initialMode = "login",
+}: AuthFormProps) {
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

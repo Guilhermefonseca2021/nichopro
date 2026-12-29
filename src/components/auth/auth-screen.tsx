@@ -11,7 +11,7 @@ import { toAuthUser } from "@/lib/auth-user";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuthStore } from "@/store/auth-store";
 
-export function AuthScreen() {
+export function AuthScreen({ initialMode = "login" }: { initialMode?: "login" | "signup" }) {
   const router = useRouter();
   const supabase = getSupabaseClient();
   const user = useAuthStore((state) => state.user);
@@ -94,7 +94,7 @@ export function AuthScreen() {
               <span className="sr-only">Redirecionando para a biblioteca...</span>
             </div>
           ) : (
-            <AuthForm supabase={supabase} onAuthenticated={setUser} />
+            <AuthForm supabase={supabase} onAuthenticated={setUser} initialMode={initialMode} />
           )}
         </div>
 

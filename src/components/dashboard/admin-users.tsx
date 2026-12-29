@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  KeyRound,
   Pencil,
   Plus,
   Search,
@@ -44,6 +45,8 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
   const [creating, setCreating] = useState(false);
   const [busyUserId, setBusyUserId] = useState("");
   const [userToDelete, setUserToDelete] = useState<DashboardUser | null>(null);
+  const [userToReset, setUserToReset] = useState<DashboardUser | null>(null);
+  const [notice, setNotice] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const pageSize = 25;
@@ -169,6 +172,32 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
         updateError instanceof Error
           ? updateError.message
           : "Não foi possível atualizar.",
+      );
+    } finally {
+      setBusyUserId("");
+    }
+  }
+
+  async function resetPassword() {
+    const user = userToReset;
+    if (!user) return;
+    setBusyUserId(user.id);
+    setError("");
+    setNotice("");
+    try {
+      await request("PATCH", {
+        id: user.id,
+        action: "resetPassword",
+      });
+      setUserToReset(null);
+      setNotice(
+        `Senha de ${user.email} redefinida para a senha fixa inicial. Avise o cliente para entrar e trocar em Minha conta.`,
+      );
+    } catch (resetError) {
+      setError(
+        resetError instanceof Error
+          ? resetError.message
+          : "Não foi possível redefinir a senha.",
       );
     } finally {
       setBusyUserId("");
@@ -334,6 +363,16 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
                     </button>
                     <button
                       type="button"
+                      onClick={() => setUserToReset(user)}
+                      disabled={busyUserId === user.id}
+                      aria-label={`Redefinir senha de ${user.full_name}`}
+                      title="Redefinir para a senha fixa inicial"
+                      className="rounded-lg p-2 text-[#ff7a1a] hover:bg-[#fff7ea] disabled:opacity-50"
+                    >
+                      <KeyRound size={16} />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setUserToDelete(user)}
                       disabled={busyUserId === user.id}
                       aria-label={`Excluir ${user.full_name}`}
@@ -422,6 +461,26 @@ export function AdminUsers({ getAccessToken }: AdminUsersProps) {
           </button>
         </nav>
       )}
+
+      {notice && (
+        <p role="status" className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {notice}
+        </p>
+      )}
+
+      <ConfirmationModal
+        isOpen={Boolean(userToReset)}
+        title="Redefinir senha do cliente?"
+        text={
+          userToReset
+            ? `A senha de ${userToReset.email} volta para a senha fixa inicial do comprador. A senha atual deixa de funcionar na hora; avise o cliente.`
+            : ""
+        }
+        confirmText="Redefinir e enviar e-mail"
+        isConfirming={Boolean(userToReset && busyUserId === userToReset.id)}
+        onClose={() => setUserToReset(null)}
+        onConfirm={() => void resetPassword()}
+      />
 
       <ConfirmationModal
         isOpen={Boolean(userToDelete)}

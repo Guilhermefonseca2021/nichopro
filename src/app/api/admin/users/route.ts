@@ -134,6 +134,7 @@ export async function POST(request: NextRequest) {
     fullName?: unknown;
     role?: unknown;
     avatarUrl?: unknown;
+    action?: unknown;
   };
   try {
     body = await request.json();
@@ -221,6 +222,7 @@ export async function PATCH(request: NextRequest) {
     accessStatus?: unknown;
     paymentStatus?: unknown;
     avatarUrl?: unknown;
+    action?: unknown;
   };
   try {
     body = await request.json();
@@ -231,6 +233,46 @@ export async function PATCH(request: NextRequest) {
   const id = typeof body.id === "string" ? body.id : "";
   if (!id) {
     return responseError("Identificador de usuário inválido.", 400);
+  }
+
+  // Suporte: redefinir para a senha fixa inicial do comprador
+  // (BUYER_FIXED_PASSWORD, a mesma do e-mail da Kiwify). Sem e-mail
+  // nosso: o suporte avisa o cliente. Conta ADMIN nunca recebe a
+  // senha fixa — seria entregar o admin a qualquer comprador.
+  if (body.action === "resetPassword") {
+    const fixedPassword = process.env.BUYER_FIXED_PASSWORD?.trim();
+    if (!fixedPassword) {
+      return responseError(
+        "Configure BUYER_FIXED_PASSWORD no ambiente do servidor.",
+        503,
+      );
+    }
+    const { data: targetProfile } = await context.client
+      .from("profiles")
+      .select("role")
+      .eq("id", id)
+      .maybeSingle();
+    if (targetProfile?.role === "admin") {
+      return responseError(
+        "Conta admin não recebe a senha fixa de comprador. Redefina pelo Supabase Authentication.",
+        400,
+      );
+    }
+    const { data: target, error: targetError } =
+      await context.client.auth.admin.getUserById(id);
+    if (targetError || !target.user?.email) {
+      return responseError("Usuário não encontrado.", 404);
+    }
+    const { error: resetError } =
+      await context.client.auth.admin.updateUserById(id, {
+        password: fixedPassword,
+        user_metadata: {
+          ...target.user.user_metadata,
+          must_change_password: true,
+        },
+      });
+    if (resetError) return responseError(resetError.message, 400);
+    return NextResponse.json({ ok: true });
   }
 
   const profileUpdates: Record<string, string> = {};

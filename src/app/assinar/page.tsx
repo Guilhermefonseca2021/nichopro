@@ -215,6 +215,20 @@ export default function AssinarPage() {
           Pagamento seguro no Pix ou cartão
           <br />
           Garantia de 7 dias · Cancele quando quiser · Acesso liberado na hora
+          <br />
+          Você não precisa criar conta: após a compra, o acesso chega
+          automaticamente no seu e-mail.
+        </p>
+        <p className="mt-3 text-center text-xs leading-6 text-white/40">
+          Ao assinar, você concorda com os{" "}
+          <Link href="/termos" className="font-bold text-[#ffb27a] hover:underline">
+            Termos de Uso
+          </Link>{" "}
+          e a{" "}
+          <Link href="/privacidade" className="font-bold text-[#ffb27a] hover:underline">
+            Política de Privacidade
+          </Link>
+          .
         </p>
         <p className="mt-4 text-center text-xs leading-6 text-white/40">
           A NichoPro é uma biblioteca de prompts: você copia o comando e usa na

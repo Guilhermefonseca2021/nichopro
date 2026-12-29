@@ -89,6 +89,8 @@ export type DashboardSection =
   | "library"
   | "favorites"
   | "account"
+  | "tutorial"
+  | "aulas-admin"
   | "users";
 
 export function promptShowsIn(prompt: Prompt, area: "images" | "videos"): boolean {

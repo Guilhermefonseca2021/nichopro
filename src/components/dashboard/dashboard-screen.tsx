@@ -10,6 +10,8 @@ import { FeedCollections } from "@/components/dashboard/feed-collections";
 import { HomeOverview } from "@/components/dashboard/home-overview";
 import { NicheExplorer } from "@/components/dashboard/niche-explorer";
 import { PromptLibrary } from "@/components/dashboard/prompt-library";
+import { SubirAulas } from "@/components/dashboard/subir-aulas";
+import { Tutorial } from "@/components/dashboard/tutorial";
 import { VideoLibrary } from "@/components/dashboard/video-library";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -39,6 +41,7 @@ export function DashboardScreen() {
   const [supabase] = useState(() => getSupabaseClient());
   const [profile, setProfile] = useState<Profile | null>(null);
   const [accessExpired, setAccessExpired] = useState(false);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
   const [niches, setNiches] = useState<Niche[]>([]);
   const [subniches, setSubniches] = useState<Subniche[]>([]);
   const [prompts, setPrompts] = useState<Prompt[]>([]);
@@ -80,6 +83,9 @@ export function DashboardScreen() {
     }
 
     setAuthUser(toAuthUser(session.user));
+    setMustChangePassword(
+      session.user.user_metadata?.must_change_password === true,
+    );
     // access_until vem da migração do webhook da Kiwify; se ela ainda não
     // foi aplicada, lê o perfil sem a coluna em vez de travar o login.
     let { data: currentProfile, error: profileError } = await supabase
@@ -105,6 +111,42 @@ export function DashboardScreen() {
       );
       setLoading(false);
       return;
+    }
+
+    // Comprou antes de criar a conta (ou o direito foi gravado depois)?
+    // Reconcilia pelo e-mail da sessão: se há compra vigente, o servidor
+    // libera o perfil e a gente relê já aprovado, sem aprovação manual.
+    const expiredBefore =
+      "access_until" in currentProfile &&
+      currentProfile.access_until !== null &&
+      new Date(currentProfile.access_until).getTime() <= Date.now();
+    if (
+      currentProfile.role !== "admin" &&
+      (currentProfile.access_status !== "approved" || expiredBefore) &&
+      session.access_token
+    ) {
+      try {
+        const response = await fetch("/api/auth/reconcile-access", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        const result = (await response.json().catch(() => null)) as {
+          granted?: boolean;
+        } | null;
+        if (result?.granted) {
+          const { data: refreshed } = await supabase
+            .from("profiles")
+            .select(
+              "id, full_name, role, access_status, payment_status, access_until, created_at",
+            )
+            .eq("id", session.user.id)
+            .maybeSingle();
+          if (refreshed) currentProfile = refreshed;
+        }
+      } catch {
+        // Sem reconciliação agora: segue aguardando e tenta na próxima
+        // reverificação (5s) ou na próxima entrada.
+      }
     }
 
     setProfile(currentProfile as Profile);
@@ -472,10 +514,22 @@ export function DashboardScreen() {
     if (currentAuthUser) setAuthUser({ ...currentAuthUser, name });
   }
 
-  async function changePassword(password: string) {
+  async function changePassword(currentPassword: string, newPassword: string) {
     if (!supabase) throw new Error("Configure o acesso ao Supabase para alterar sua senha.");
-    const { error: passwordError } = await supabase.auth.updateUser({ password });
+    // Confirma a senha atual antes de trocar (sessão aberta não basta).
+    const email = useAuthStore.getState().user?.email;
+    if (!email) throw new Error("Sessão sem e-mail. Entre novamente.");
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password: currentPassword,
+    });
+    if (signInError) throw new Error("Senha atual incorreta.");
+    const { error: passwordError } = await supabase.auth.updateUser({
+      password: newPassword,
+      data: { must_change_password: false },
+    });
     if (passwordError) throw new Error(passwordError.message);
+    setMustChangePassword(false);
   }
 
   async function signOut() {
@@ -569,7 +623,19 @@ export function DashboardScreen() {
   }
 
   let content: ReactNode;
-  if (accessBlocked && section !== "account") {
+  const forcePasswordChange =
+    mustChangePassword &&
+    process.env.NEXT_PUBLIC_FORCE_PASSWORD_CHANGE === "true";
+  if (forcePasswordChange && section !== "account") {
+    content = (
+      <AccountSettings
+        name={profile.full_name || ""}
+        email={user.email}
+        onSaveName={saveAccountName}
+        onChangePassword={changePassword}
+      />
+    );
+  } else if (accessBlocked && section !== "account") {
     content = (
       <AccessGate
         name={profile.full_name || "cliente"}
@@ -587,6 +653,10 @@ export function DashboardScreen() {
         onChangePassword={changePassword}
       />
     );
+  } else if (section === "tutorial") {
+    content = <Tutorial getAccessToken={getAccessToken} />;
+  } else if (role === "admin" && section === "aulas-admin") {
+    content = <SubirAulas getAccessToken={getAccessToken} />;
   } else if (role === "admin" && section === "users") {
     content = <AdminUsers getAccessToken={getAccessToken} />;
   } else if (section === "niches") {
@@ -683,6 +753,22 @@ export function DashboardScreen() {
       onSectionChange={setSection}
       onSignOut={() => void signOut()}
     >
+      {mustChangePassword && section !== "account" && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p>
+            <strong>Troque sua senha agora:</strong> você entrou com a senha
+            inicial que veio no e-mail da Kiwify. Defina uma senha só sua para
+            deixar a conta segura.
+          </p>
+          <button
+            type="button"
+            onClick={() => setSection("account")}
+            className="rounded-lg bg-[#ff7a1a] px-3 py-1.5 text-xs font-bold text-[#2a1400]"
+          >
+            Trocar senha
+          </button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {error}
